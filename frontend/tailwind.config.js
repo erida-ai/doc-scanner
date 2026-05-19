@@ -5,10 +5,10 @@ export default {
     extend: {
       colors: {
         brand: {
-          green:  "#00ff88",
-          dark:   "#0a0f1e",
-          panel:  "#111827",
-          border: "#1f2937",
+          green:  "#0797b1",
+          dark:   "#0e122a",
+          panel:  "#0d1e3a",
+          border: "#1a3050",
         },
       },
       animation: {

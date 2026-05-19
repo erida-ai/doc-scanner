@@ -30,21 +30,17 @@ export default function App() {
   return (
     <div className="min-h-screen bg-brand-dark flex flex-col">
       <header className="border-b border-brand-border px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-5">
           <button
             onClick={() => { reset(); setActiveModule(null); }}
             className="text-gray-500 hover:text-white transition-colors text-sm"
           >
             ← Назад
           </button>
-          <div>
-            <h1 className="text-xl font-bold text-white tracking-tight">
-              Дигитален Архив
-            </h1>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Powered by Google Cloud &amp; Gemini
-            </p>
-          </div>
+          <img src="/logo.webp" alt="Erida" className="h-12 w-auto" />
+          <span className="text-gray-500 text-xs tracking-widest uppercase hidden sm:block">
+            Дигитален Архив
+          </span>
         </div>
 
         <div className="flex items-center gap-2">

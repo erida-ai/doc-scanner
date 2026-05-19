@@ -66,8 +66,8 @@ export function CameraPanel({ onCapture, scanning, label, actionLabel }: Props) 
         onClick={handleCapture}
         disabled={state !== "active" || scanning}
         className="w-full py-4 rounded-xl text-lg font-bold tracking-wider
-                   bg-brand-green text-brand-dark
-                   hover:bg-green-400 active:scale-95
+                   bg-brand-green text-white
+                   hover:brightness-110 active:scale-95
                    disabled:opacity-40 disabled:cursor-not-allowed
                    transition-all duration-150"
       >

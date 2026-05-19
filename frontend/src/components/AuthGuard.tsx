@@ -35,7 +35,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (state === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#0a0f1e" }}>
+      <div className="min-h-screen flex items-center justify-center bg-brand-dark">
         <div className="w-8 h-8 border-2 border-brand-green border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -44,11 +44,21 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   if (state === "authenticated") return <>{children}</>;
 
   return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: "#0a0f1e" }}>
-      <div className="flex flex-col items-center gap-6 p-10 rounded-2xl border border-brand-border" style={{ background: "#111827", maxWidth: 380 }}>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-brand-dark">
+      {/* Subtle radial glow */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background: "radial-gradient(ellipse 60% 50% at 50% 40%, rgba(7,151,177,0.12) 0%, transparent 70%)",
+        }}
+      />
+
+      <div className="relative flex flex-col items-center gap-8 px-10 py-10 rounded-2xl border border-brand-border bg-brand-panel shadow-2xl w-full max-w-sm">
+        {/* Logo */}
+        <img src="/logo.webp" alt="Erida" className="h-16 w-auto" />
+
         <div className="text-center">
-          <div className="text-3xl font-bold text-brand-green mb-1">⬡</div>
-          <h1 className="text-white text-xl font-bold">Дигиталният Архивар</h1>
+          <h1 className="text-white text-lg font-semibold tracking-tight">Дигиталният Архивар</h1>
           <p className="text-gray-400 text-sm mt-1">Вход с акаунт от erida.ai</p>
         </div>
 
@@ -66,8 +76,9 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
         <button
           onClick={handleSignIn}
-          className="w-full flex items-center justify-center gap-3 px-5 py-3 rounded-xl font-semibold text-brand-dark transition hover:opacity-90 active:scale-95"
-          style={{ background: "#00ff88" }}
+          className="w-full flex items-center justify-center gap-3 px-5 py-3 rounded-xl
+                     font-semibold text-white bg-brand-green
+                     hover:brightness-110 active:scale-95 transition-all"
         >
           <svg width="20" height="20" viewBox="0 0 48 48">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
