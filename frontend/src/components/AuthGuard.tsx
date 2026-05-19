@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 
@@ -9,15 +9,19 @@ type AuthState = "loading" | "unauthenticated" | "wrong_domain" | "authenticated
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>("loading");
   const [error, setError] = useState("");
+  const wrongDomainRef = useRef(false);
 
   useEffect(() => {
     return onAuthStateChanged(auth, (u) => {
       if (!u) {
-        setState("unauthenticated");
+        // Keep wrong_domain visible after signOut completes
+        setState(wrongDomainRef.current ? "wrong_domain" : "unauthenticated");
       } else if (!u.email?.endsWith(`@${ALLOWED_DOMAIN}`)) {
+        wrongDomainRef.current = true;
         signOut(auth);
         setState("wrong_domain");
       } else {
+        wrongDomainRef.current = false;
         setState("authenticated");
       }
     });
@@ -25,6 +29,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   const handleSignIn = async () => {
     setError("");
+    wrongDomainRef.current = false;
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (e: unknown) {
