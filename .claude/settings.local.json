@@ -6,7 +6,9 @@
       "Bash(touch /Users/atanaspopov/Projects/erida/virtual-archive/credentials/.gitkeep)",
       "Bash(chmod +x *)",
       "Bash(uvicorn backend.main:app --reload --port 8000)",
-      "Bash(python3 -c \"import fpdf; print\\(fpdf.__version__\\)\")"
+      "Bash(python3 -c \"import fpdf; print\\(fpdf.__version__\\)\")",
+      "Bash(gcloud services enable *)",
+      "Bash(gcloud org-policies list *)"
     ]
   }
 }

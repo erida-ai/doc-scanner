@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { signOut } from "firebase/auth";
+import { auth } from "./firebase";
 import { useSession }       from "./hooks/useSession";
 import { CameraPanel }      from "./components/CameraPanel";
 import { ResultsPanel }     from "./components/ResultsPanel";
@@ -45,25 +47,35 @@ export default function App() {
           </div>
         </div>
 
-        {hasResult && (
-          <div className="flex gap-2">
-            <button
-              onClick={exportPdf}
-              className="px-4 py-2 rounded-lg text-sm font-medium
-                         bg-brand-green/20 border border-brand-green/40 text-brand-green
-                         hover:bg-brand-green/30 transition-colors"
-            >
-              Класифицирай PDF
-            </button>
-            <button
-              onClick={reset}
-              className="px-4 py-2 rounded-lg text-sm border border-brand-border text-gray-400
-                         hover:border-gray-500 hover:text-white transition-colors"
-            >
-              Нов документ
-            </button>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {hasResult && (
+            <>
+              <button
+                onClick={exportPdf}
+                className="px-4 py-2 rounded-lg text-sm font-medium
+                           bg-brand-green/20 border border-brand-green/40 text-brand-green
+                           hover:bg-brand-green/30 transition-colors"
+              >
+                Класифицирай PDF
+              </button>
+              <button
+                onClick={reset}
+                className="px-4 py-2 rounded-lg text-sm border border-brand-border text-gray-400
+                           hover:border-gray-500 hover:text-white transition-colors"
+              >
+                Нов документ
+              </button>
+            </>
+          )}
+          <button
+            onClick={() => signOut(auth)}
+            className="px-3 py-2 rounded-lg text-xs border border-brand-border text-gray-500
+                       hover:border-gray-500 hover:text-white transition-colors"
+            title="Изход"
+          >
+            Изход
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 grid grid-cols-2 gap-0 overflow-hidden">
