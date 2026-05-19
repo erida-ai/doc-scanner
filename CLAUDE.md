@@ -9,14 +9,14 @@ python3 -m uvicorn backend.main:app --reload --port 8000
 # Frontend (dev)
 cd frontend && npm run dev          # → http://localhost:5173
 
-# Frontend (production build)
-cd frontend && npm run build        # output → frontend/dist/
-
 # Production (всичко наведнъж)
 ./start.sh                          # → http://localhost:8000
 
-# Deploy към Firebase Hosting (само frontend)
-cd frontend && npm run build && cd .. && firebase deploy --only hosting
+# Deploy frontend → Firebase Hosting
+./deploy-frontend.sh               # → https://erida-tools.web.app
+
+# Deploy backend → Cloud Run (linux/amd64 build, ~2 мин)
+./deploy-backend.sh                # → https://virtual-archive-*.europe-west1.run.app
 
 # Тип-проверка на frontend
 cd frontend && npx tsc --noEmit
@@ -27,10 +27,12 @@ cd frontend && npx tsc --noEmit
 Хибридна система: React SPA (Vite) + FastAPI backend + Google Gemini AI + Firebase Auth.
 
 В dev режим Vite проксира `/api/*` към `localhost:8000`. В production:
-- **Frontend** → Firebase Hosting (`https://erida-tools.web.app`)
-- **Backend API** → Cloud Run (`virtual-archive`, `europe-west1`), проксиран от Firebase Hosting при `/api/**`
+- **Frontend** → Firebase Hosting (`https://erida-tools.web.app`) — деплой с `./deploy-frontend.sh`
+- **Backend API** → Cloud Run (`virtual-archive`, `europe-west1`) — деплой с `./deploy-backend.sh`
 
 `firebase.json` дефинира rewrite правилата: `/api/**` → Cloud Run service, `**` → `index.html`.
+
+**Backend deploy детайли:** `deploy-backend.sh` build-ва с `--platform linux/amd64` (Cloud Run изисква amd64; Mac Apple Silicon build-ва arm64 по подразбиране). Образът се push-ва в Artifact Registry `europe-west1-docker.pkg.dev/erida-tools/virtual-archive/app:latest`, след което Cloud Run пуска нова ревизия.
 
 ## Автентикация
 
