@@ -4,13 +4,32 @@ import pathlib
 import tempfile
 from datetime import datetime
 
+import fpdf as _fpdf_pkg
 from fpdf import FPDF
 
 from backend.models import DocumentAnalysis
 
 COUNTER_FILE = pathlib.Path("scan_counter.json")
-FONT_PATH = "/System/Library/Fonts/Supplemental/Arial.ttf"
-FONT_BOLD = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
+
+
+def _resolve_fonts() -> tuple[str, str]:
+    candidates = [
+        # macOS
+        ("/System/Library/Fonts/Supplemental/Arial.ttf",
+         "/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+        # Linux — Liberation Sans (free Arial replacement, full Cyrillic support)
+        ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
+    ]
+    for regular, bold in candidates:
+        if pathlib.Path(regular).exists() and pathlib.Path(bold).exists():
+            return regular, bold
+    # Fallback: DejaVu bundled with fpdf2 (supports Cyrillic)
+    font_dir = pathlib.Path(_fpdf_pkg.__file__).parent / "fonts"
+    return str(font_dir / "DejaVuSans.ttf"), str(font_dir / "DejaVuSans.ttf")
+
+
+FONT_PATH, FONT_BOLD = _resolve_fonts()
 
 DOC_TYPE_LABELS = {
     "contract":     "Договор",

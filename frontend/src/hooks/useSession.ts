@@ -8,7 +8,7 @@ import type {
 type SessionState =
   | { phase: "idle" }
   | { phase: "scanning" }
-  | { phase: "result"; sessionId: string; analysis: DocumentAnalysis; quickQuestions: string[]; demoMode: boolean }
+  | { phase: "result"; sessionId: string; analysis: DocumentAnalysis; quickQuestions: string[] }
   | { phase: "error"; message: string };
 
 export function useSession() {
@@ -32,7 +32,6 @@ export function useSession() {
         sessionId:      data.session_id,
         analysis:       data.analysis,
         quickQuestions: data.quick_questions,
-        demoMode:       data.demo_mode,
       });
     } catch (err) {
       setState({ phase: "error", message: String(err) });

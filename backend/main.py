@@ -13,9 +13,8 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from backend import gemini_client, network_health, pdf_generator
-from backend.demo import cache as demo_cache
-from backend.document_registry import REGISTRY, BY_ID, get_by_size
+from backend import gemini_client, pdf_generator
+from backend.document_registry import REGISTRY, BY_ID
 from backend.models import DocumentAnalysis
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
@@ -34,11 +33,10 @@ def _save_session(session_id: str, analysis: DocumentAnalysis, image_bytes: byte
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if GEMINI_API_KEY:
-        gemini_client.init(GEMINI_API_KEY)
-    network_health.start()
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY не е зададен. Добави го в .env файла.")
+    gemini_client.init(GEMINI_API_KEY)
     yield
-    network_health.stop()
 
 
 app = FastAPI(title="Virtual Archive API", lifespan=lifespan)
@@ -53,11 +51,8 @@ app.add_middleware(
 
 @app.get("/api/health")
 def health():
-    online = network_health.is_online()
     return {
-        "online":    online,
-        "demo_mode": not online or not GEMINI_API_KEY,
-        "model":     "gemini-3.1-flash-lite",
+        "model": gemini_client.MODEL,
         "document_types": [
             {"type_id": dt.type_id, "display_name": dt.display_name_bg, "questions": dt.quick_questions}
             for dt in REGISTRY
@@ -72,18 +67,11 @@ async def analyze(file: UploadFile = File(...)):
         raise HTTPException(status_code=413, detail="Файлът е прекалено голям (макс. 20 MB).")
 
     session_id = str(uuid.uuid4())
-    demo_mode  = not network_health.is_online() or not GEMINI_API_KEY
 
-    if demo_mode:
-        analysis = demo_cache.get_cached(image_bytes)
-    else:
-        doc_type_hint = get_by_size(len(image_bytes))
-        try:
-            analysis = gemini_client.analyze_document(
-                image_bytes, session_id, extra_prompt=doc_type_hint.extra_prompt
-            )
-        except Exception as e:
-            raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
+    try:
+        analysis = gemini_client.analyze_document(image_bytes, session_id)
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
 
     _save_session(session_id, analysis, image_bytes)
 
@@ -93,7 +81,6 @@ async def analyze(file: UploadFile = File(...)):
     return {
         "session_id":      session_id,
         "analysis":        analysis.model_dump(),
-        "demo_mode":       demo_mode,
         "quick_questions": questions,
     }
 
@@ -110,19 +97,14 @@ def chat(req: ChatRequest):
     if len(req.question) > 1000:
         raise HTTPException(status_code=400, detail="Въпросът е прекалено дълъг (макс. 1000 символа).")
 
-    demo_mode = not network_health.is_online() or not GEMINI_API_KEY
+    try:
+        answer = gemini_client.ask_followup(req.session_id, req.question)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
 
-    if demo_mode:
-        answer = demo_cache.get_chat_answer(req.question)
-    else:
-        try:
-            answer = gemini_client.ask_followup(req.session_id, req.question)
-        except ValueError as e:
-            raise HTTPException(status_code=404, detail=str(e))
-        except Exception as e:
-            raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
-
-    return {"answer": answer, "demo_mode": demo_mode}
+    return {"answer": answer}
 
 
 @app.get("/api/export/{session_id}")

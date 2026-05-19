@@ -14,13 +14,10 @@ export function useCamera() {
         video: {
           width:       { ideal: 1920 },
           height:      { ideal: 1080 },
-          facingMode:  "environment",   // задна камера на таблет; webcam на лаптоп
+          facingMode:  "environment",
         },
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
       setState("active");
       setError(null);
     } catch (err) {
@@ -28,6 +25,13 @@ export function useCamera() {
       setState("error");
     }
   }, []);
+
+  // Свързва stream-а с видео елемента след като е рендериран в DOM-а
+  useEffect(() => {
+    if (state === "active" && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [state]);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -44,14 +48,11 @@ export function useCamera() {
     canvas.height = video.videoHeight;
     canvas.getContext("2d")!.drawImage(video, 0, 0);
 
-    let result: Blob | null = null;
-    // toBlob е async — използваме sync toDataURL + convert
     const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
     const bytes   = atob(dataUrl.split(",")[1]);
     const arr     = new Uint8Array(bytes.length);
     for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
-    result = new Blob([arr], { type: "image/jpeg" });
-    return result;
+    return new Blob([arr], { type: "image/jpeg" });
   }, []);
 
   // Cleanup при unmount

@@ -61,7 +61,7 @@ export default function App() {
 
           {hasResult && (
             <>
-              <ResultsPanel analysis={state.analysis} demoMode={state.demoMode} />
+              <ResultsPanel analysis={state.analysis} />
 
               <div className="border-t border-brand-border pt-6">
                 <ChatPanel

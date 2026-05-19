@@ -6,6 +6,7 @@ from google.genai import types
 
 from backend.models import DocumentAnalysis, FuelData
 
+# MODEL = "gemini-2.5-flash"
 MODEL = "gemini-3.1-flash-lite"
 
 _client: genai.Client | None = None
@@ -70,13 +71,9 @@ def _parse_response(text: str) -> DocumentAnalysis:
     return DocumentAnalysis(**data, fuel_data=fuel)
 
 
-def analyze_document(
-    image_bytes: bytes,
-    session_id: str,
-    extra_prompt: str = "",
-) -> DocumentAnalysis:
+def analyze_document(image_bytes: bytes, session_id: str) -> DocumentAnalysis:
     assert _client, "gemini_client.init() не е извикан"
-    prompt = BASE_PROMPT.format(extra_prompt=extra_prompt)
+    prompt = BASE_PROMPT.format(extra_prompt="")
 
     chat = _client.chats.create(model=MODEL)
     _store(session_id, chat)

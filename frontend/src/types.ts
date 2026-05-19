@@ -24,20 +24,15 @@ export interface DocumentAnalysis {
 export interface AnalyzeResponse {
   session_id:      string;
   analysis:        DocumentAnalysis;
-  demo_mode:       boolean;
   quick_questions: string[];
 }
 
 export interface ChatResponse {
-  answer:    string;
-  demo_mode: boolean;
+  answer: string;
 }
 
-
 export interface HealthResponse {
-  online:    boolean;
-  demo_mode: boolean;
-  model:     string;
+  model: string;
   document_types: Array<{
     type_id:      string;
     display_name: string;
