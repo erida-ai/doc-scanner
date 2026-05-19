@@ -74,11 +74,16 @@ Gemini автоматично маркира скрити клаузи, липс
 **Backend:** Google Cloud Run (`virtual-archive`, `europe-west1`)
 
 ```bash
-# Deploy само на frontend
-cd frontend && npm run build && cd .. && firebase deploy --only hosting
+# Frontend → Firebase Hosting
+./deploy-frontend.sh     # build + firebase deploy
+
+# Backend → Cloud Run
+./deploy-backend.sh      # docker buildx (linux/amd64) + push + gcloud run deploy
 ```
 
 `firebase.json` конфигурира Firebase Hosting да проксира `/api/**` заявки към Cloud Run service-а, а всичко останало — към `index.html`.
+
+> **Бележка:** `deploy-backend.sh` build-ва изрично за `linux/amd64` — Cloud Run не приема arm64 образи, каквито Mac Apple Silicon генерира по подразбиране.
 
 ## Стартиране локално
 
