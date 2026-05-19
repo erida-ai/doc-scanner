@@ -15,15 +15,40 @@ cd frontend && npm run build        # output → frontend/dist/
 # Production (всичко наведнъж)
 ./start.sh                          # → http://localhost:8000
 
+# Deploy към Firebase Hosting (само frontend)
+cd frontend && npm run build && cd .. && firebase deploy --only hosting
+
 # Тип-проверка на frontend
 cd frontend && npx tsc --noEmit
 ```
 
 ## Архитектура
 
-Хибридна система: React SPA (Vite) + FastAPI backend + Google Gemini AI.
+Хибридна система: React SPA (Vite) + FastAPI backend + Google Gemini AI + Firebase Auth.
 
-В dev режим Vite проксира `/api/*` към `localhost:8000`. В production FastAPI serve-ва React build-а от `frontend/dist/`.
+В dev режим Vite проксира `/api/*` към `localhost:8000`. В production:
+- **Frontend** → Firebase Hosting (`https://erida-tools.web.app`)
+- **Backend API** → Cloud Run (`virtual-archive`, `europe-west1`), проксиран от Firebase Hosting при `/api/**`
+
+`firebase.json` дефинира rewrite правилата: `/api/**` → Cloud Run service, `**` → `index.html`.
+
+## Автентикация
+
+Firebase Authentication с Google Sign-In, ограничена до `@erida.ai` акаунти.
+
+- `frontend/src/firebase.ts` — инициализира Firebase app и `GoogleAuthProvider` с `hd: "erida.ai"` hint
+- `frontend/src/components/AuthGuard.tsx` — wraps цялото приложение; при вход с грешен домейн извиква `signOut()` и показва грешка
+
+**Важно:** `hd` параметърът е само UI hint за Google — реалното ограничение е в `AuthGuard.tsx`. `signOut()` задейства втори `onAuthStateChanged(null)`, затова се ползва `useRef` флаг за да се запази `wrong_domain` state видим след logout-а.
+
+## Модули
+
+Приложението има два модула, избирани от `ModuleSelector`:
+
+| Модул | Компонент | Описание |
+|---|---|---|
+| `archive` | `App.tsx` + `useSession.ts` | Сканиране и архивиране на документи с PDF export |
+| `expenses` | `ExpenseTab.tsx` + `useExpenseSession.ts` | Обработка на касови бележки с CSV export |
 
 ## Ключови файлове
 
@@ -34,9 +59,15 @@ cd frontend && npx tsc --noEmit
 | `backend/gemini_client.py` | Google AI SDK wrapper, LRU chat session cache |
 | `backend/pdf_generator.py` | PDF генерация с fpdf2 |
 | `backend/document_registry.py` | Регистър на типове документи |
-| `frontend/src/hooks/useSession.ts` | Цялото app state + API calls |
-| `frontend/src/App.tsx` | Layout, бутони, phase routing |
+| `frontend/src/firebase.ts` | Firebase инициализация + GoogleAuthProvider |
+| `frontend/src/components/AuthGuard.tsx` | @erida.ai domain guard |
+| `frontend/src/components/ModuleSelector.tsx` | Начален екран за избор на модул |
+| `frontend/src/hooks/useSession.ts` | Archive модул state + API calls |
+| `frontend/src/hooks/useExpenseSession.ts` | Expenses модул state + API calls |
+| `frontend/src/App.tsx` | Archive модул layout + phase routing |
+| `frontend/src/ExpenseTab.tsx` | Expenses модул layout |
 | `scan_counter.json` | Пореден номер на PDF архивите (auto-generated) |
+| `firebase.json` | Firebase Hosting config + Cloud Run rewrites |
 
 ## Конфигурация
 

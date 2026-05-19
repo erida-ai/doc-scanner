@@ -1,8 +1,8 @@
 # Дигиталният Архивар
 
-Expo демо система за мигновена дигитализация и AI анализ на хартиени документи. Посетителят поставя физически документ под камера — системата го разпознава, структурира, отговаря на въпроси и генерира класифициран PDF архив.
+Система за мигновена дигитализация и AI анализ на хартиени документи. Посетителят поставя физически документ под камера — системата го разпознава, структурира, отговаря на въпроси и генерира класифициран PDF архив.
 
-Изградена върху **Google Gemini 3.1 Flash Lite** чрез Google AI SDK.
+Изградена върху **Google Gemini 2.5 Flash** чрез Google AI SDK. Достъпна на живо на **https://erida-tools.web.app** (изисква @erida.ai акаунт).
 
 ---
 
@@ -26,7 +26,10 @@ Expo демо система за мигновена дигитализация 
 ### 3. Предупреждения
 Gemini автоматично маркира скрити клаузи, липсващи подписи, неустойки и рискови условия.
 
-### 4. Интерактивен Q&A
+### 4. CSV export (модул „Разходи")
+Модулът за разходи и командировки обработва касови бележки и генерира CSV файл с всички позиции — удобен за счетоводна обработка.
+
+### 5. Интерактивен Q&A
 След сканирането се отваря чат прозорец. Системата помни контекста на документа и отговаря на последващи въпроси без повторно сканиране.
 
 Примерни въпроси (показват се като бутони, различни за всеки тип документ):
@@ -35,7 +38,7 @@ Gemini автоматично маркира скрити клаузи, липс
 - *"Напиши резюме на английски."*
 - *"Подписан ли е документът от всички страни?"*
 
-### 5. PDF класификация
+### 6. PDF класификация
 Бутонът **"Класифицирай PDF"** генерира и сваля архивен PDF, съдържащ:
 
 - **Хедър:** тип документ, дата на сканиране, пореден номер (#0001, #0002 …)
@@ -61,7 +64,23 @@ Gemini автоматично маркира скрити клаузи, липс
 
 ---
 
-## Стартиране
+## Автентикация
+
+Достъпът е ограничен до акаунти с домейн **@erida.ai** чрез Firebase Authentication (Google Sign-In). При опит за вход с друг Google акаунт системата отказва достъп и показва съобщение за грешка.
+
+## Production deployment
+
+**Frontend:** Firebase Hosting → `https://erida-tools.web.app`  
+**Backend:** Google Cloud Run (`virtual-archive`, `europe-west1`)
+
+```bash
+# Deploy само на frontend
+cd frontend && npm run build && cd .. && firebase deploy --only hosting
+```
+
+`firebase.json` конфигурира Firebase Hosting да проксира `/api/**` заявки към Cloud Run service-а, а всичко останало — към `index.html`.
+
+## Стартиране локално
 
 ### Изисквания
 - Python 3.12+
@@ -128,21 +147,30 @@ virtual-archive/
 │   └── pdf_generator.py       # PDF класификация с fpdf2
 ├── frontend/
 │   └── src/
+│       ├── firebase.ts        # Firebase init + GoogleAuthProvider (@erida.ai hint)
+│       ├── App.tsx            # Archive модул layout + phase routing
+│       ├── ExpenseTab.tsx     # Expenses модул layout
 │       ├── components/
+│       │   ├── AuthGuard      # @erida.ai domain guard (Firebase Auth)
+│       │   ├── ModuleSelector # Начален екран за избор на модул
 │       │   ├── CameraPanel    # Live camera feed + capture
 │       │   ├── ScanOverlay    # Лазерна анимация
 │       │   ├── ResultsPanel   # Routing към FuelResult / StandardResult
-│       │   └── ChatPanel      # Q&A интерфейс
+│       │   ├── ChatPanel      # Q&A интерфейс
+│       │   └── expenses/
+│       │       └── ExpenseResult  # Резултат за разходен документ
 │       └── hooks/
-│           ├── useCamera      # MediaDevices abstraction
-│           └── useSession     # API state + exportPdf()
+│           ├── useCamera          # MediaDevices abstraction
+│           ├── useSession         # Archive модул API state + exportPdf()
+│           └── useExpenseSession  # Expenses модул API state + exportCsv()
 ├── scan_counter.json          # Пореден номер на сканиранията (auto-generated)
+├── firebase.json              # Firebase Hosting + Cloud Run rewrites
 ├── .env.example               # Шаблон за конфигурация
 ├── start.sh                   # Едно команда за стартиране
 └── Dockerfile                 # Multi-stage build: React + FastAPI
 ```
 
-**Stack:** FastAPI · Google Gemini 3.1 Flash Lite · React · TypeScript · Vite · TailwindCSS · Framer Motion · fpdf2
+**Stack:** FastAPI · Google Gemini 2.5 Flash · Firebase Auth · Firebase Hosting · Cloud Run · React · TypeScript · Vite · TailwindCSS · Framer Motion · fpdf2
 
 ### API endpoints
 
