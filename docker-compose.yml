@@ -1,0 +1,23 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8080"
+    environment:
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID}
+      DEMO_MODE: ${DEMO_MODE:-false}
+    volumes:
+      - ~/.config/gcloud:/root/.config/gcloud:ro  # ADC credentials
+
+  frontend:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    ports:
+      - "8501:8501"
+    command: >
+      sh -c "pip install -q streamlit requests pydantic &&
+             streamlit run frontend/app.py --server.port 8501"
+    depends_on:
+      - backend

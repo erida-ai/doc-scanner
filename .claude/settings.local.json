@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm -rf /Users/atanaspopov/Projects/erida/virtual-archive/frontend /Users/atanaspopov/Projects/erida/virtual-archive/backend/demo_cache.py /Users/atanaspopov/Projects/erida/virtual-archive/backend/demo_data)",
+      "Bash(mkdir -p /Users/atanaspopov/Projects/erida/virtual-archive/backend/demo/data /Users/atanaspopov/Projects/erida/virtual-archive/credentials /Users/atanaspopov/Projects/erida/virtual-archive/frontend/src/components/results /Users/atanaspopov/Projects/erida/virtual-archive/frontend/src/hooks)",
+      "Bash(touch /Users/atanaspopov/Projects/erida/virtual-archive/credentials/.gitkeep)",
+      "Bash(chmod +x *)",
+      "Bash(uvicorn backend.main:app --reload --port 8000)",
+      "Bash(python3 -c \"import fpdf; print\\(fpdf.__version__\\)\")"
+    ]
+  }
+}

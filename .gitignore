@@ -1,0 +1,16 @@
+# Credentials — никога в git
+credentials/sheets.json
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Leads offline fallback
+leads_offline.csv
