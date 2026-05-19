@@ -40,12 +40,12 @@ export function FuelResult({ analysis }: Props) {
       <div className="grid grid-cols-3 gap-3">
         <Metric label="Рег. №"       value={fd.plate_number    ?? "—"} />
         <Metric label="Количество"   value={fmt(fd.quantity_liters, " л")} />
-        <Metric label="Цена / литър" value={fmt(fd.price_per_liter, " лв.")} />
+        <Metric label="Цена / литър" value={fmt(fd.price_per_liter, " €")} />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <Metric label="Обща сума" value={analysis.total_amount ?? "—"} />
-        <Metric label="ДДС (20%)" value={fd.vat_amount != null ? `${fd.vat_amount} лв.` : "—"} />
+        <Metric label="ДДС (20%)" value={fd.vat_amount != null ? `${fd.vat_amount} €` : "—"} />
       </div>
 
       {/* Детайли за обекта */}

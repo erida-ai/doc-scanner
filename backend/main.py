@@ -13,15 +13,19 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+import csv
+import io
+
 from backend import gemini_client, pdf_generator
 from backend.document_registry import REGISTRY, BY_ID
-from backend.models import DocumentAnalysis
+from backend.models import DocumentAnalysis, ExpenseAnalysis
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 FRONTEND_DIST  = Path(__file__).parent.parent / "frontend" / "dist"
 
 # Съхранява analysis + image bytes за всяка активна сесия (LRU, max 20)
 _session_store: OrderedDict[str, tuple[DocumentAnalysis, bytes]] = OrderedDict()
+_expense_store: OrderedDict[str, ExpenseAnalysis] = OrderedDict()
 MAX_STORE = 20
 
 
@@ -29,6 +33,12 @@ def _save_session(session_id: str, analysis: DocumentAnalysis, image_bytes: byte
     if len(_session_store) >= MAX_STORE:
         _session_store.popitem(last=False)
     _session_store[session_id] = (analysis, image_bytes)
+
+
+def _save_expense(session_id: str, expense: ExpenseAnalysis) -> None:
+    if len(_expense_store) >= MAX_STORE:
+        _expense_store.popitem(last=False)
+    _expense_store[session_id] = expense
 
 
 @asynccontextmanager
@@ -124,6 +134,50 @@ def export_pdf(session_id: str):
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/expenses/analyze")
+async def analyze_expense(file: UploadFile = File(...)):
+    image_bytes = await file.read()
+    if len(image_bytes) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Файлът е прекалено голям (макс. 20 MB).")
+
+    session_id = str(uuid.uuid4())
+
+    try:
+        expense = gemini_client.analyze_expense(image_bytes, session_id)
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
+
+    _save_expense(session_id, expense)
+
+    return {"session_id": session_id, "expense": expense.model_dump()}
+
+
+@app.get("/api/expenses/export/{session_id}")
+def export_expense_csv(session_id: str):
+    expense = _expense_store.get(session_id)
+    if not expense:
+        raise HTTPException(status_code=404, detail="Сесията не е намерена или е изтекла.")
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Дата", "Търговец", "Категория", "Сума (€)", "ДДС (€)", "Статус"])
+    writer.writerow([
+        expense.date or "",
+        expense.merchant_name or "",
+        expense.category or "",
+        f"{expense.total_amount:.2f}" if expense.total_amount is not None else "",
+        f"{expense.vat_amount:.2f}" if expense.vat_amount is not None else "",
+        "Одобрен" if expense.auto_approved else "Чака одобрение",
+    ])
+
+    csv_bytes = output.getvalue().encode("utf-8-sig")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="razhod-{session_id[:8]}.csv"'},
     )
 
 

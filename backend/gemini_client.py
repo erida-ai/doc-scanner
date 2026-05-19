@@ -4,7 +4,7 @@ from collections import OrderedDict
 from google import genai
 from google.genai import types
 
-from backend.models import DocumentAnalysis, FuelData
+from backend.models import DocumentAnalysis, ExpenseAnalysis, FuelData
 
 # MODEL = "gemini-2.5-flash"
 MODEL = "gemini-3.1-flash-lite"
@@ -69,6 +69,59 @@ def _parse_response(text: str) -> DocumentAnalysis:
     data.pop("raw_text", None)
     fuel = FuelData(**fuel_raw) if fuel_raw else None
     return DocumentAnalysis(**data, fuel_data=fuel)
+
+
+EXPENSE_PROMPT = """
+Анализирай изображението на касова бележка или малка фактура. Върни САМО валиден JSON без markdown блокове.
+
+{
+  "merchant_name": "Наименование на търговеца, ресторанта или магазина",
+  "date": "Дата на бележката (DD.MM.YYYY или оригинален формат)",
+  "total_amount": 45.60,
+  "vat_amount": 7.60,
+  "category": "гориво / ресторант / транспорт / хотел / офис консумативи / друго",
+  "notes": "Допълнителни бележки или null"
+}
+
+total_amount и vat_amount са числа без валута (само цифри). Липсващите стойности → null.
+"""
+
+EXPENSE_FIELDS = {"merchant_name", "date", "total_amount", "vat_amount", "category", "notes"}
+
+
+def _parse_expense_response(text: str) -> ExpenseAnalysis:
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("```")[1]
+        if text.startswith("json"):
+            text = text[4:]
+        text = text.strip()
+    data = json.loads(text)
+    filtered = {k: v for k, v in data.items() if k in EXPENSE_FIELDS}
+    expense = ExpenseAnalysis(**filtered)
+    expense.auto_approved = (expense.total_amount is not None and expense.total_amount < 100.0)
+    return expense
+
+
+def analyze_expense(image_bytes: bytes, session_id: str) -> ExpenseAnalysis:
+    assert _client, "gemini_client.init() не е извикан"
+    chat = _client.chats.create(model=MODEL)
+    _store(session_id, chat)
+
+    response = chat.send_message(
+        message=[
+            types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"),
+            EXPENSE_PROMPT,
+        ]
+    )
+
+    try:
+        return _parse_expense_response(response.text)
+    except json.JSONDecodeError:
+        response2 = chat.send_message(
+            message="Върни САМО чист JSON без никакъв друг текст или markdown."
+        )
+        return _parse_expense_response(response2.text)
 
 
 def analyze_document(image_bytes: bytes, session_id: str) -> DocumentAnalysis:

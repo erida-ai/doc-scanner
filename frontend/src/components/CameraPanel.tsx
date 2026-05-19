@@ -3,11 +3,13 @@ import { useCamera } from "../hooks/useCamera";
 import { ScanOverlay } from "./ScanOverlay";
 
 interface Props {
-  onCapture: (blob: Blob) => void;
-  scanning:  boolean;
+  onCapture:    (blob: Blob) => void;
+  scanning:     boolean;
+  label?:       string;
+  actionLabel?: string;
 }
 
-export function CameraPanel({ onCapture, scanning }: Props) {
+export function CameraPanel({ onCapture, scanning, label, actionLabel }: Props) {
   const { videoRef, state, error, start, capture } = useCamera();
   const [showScan, setShowScan] = useState(false);
 
@@ -27,7 +29,7 @@ export function CameraPanel({ onCapture, scanning }: Props) {
   return (
     <div className="flex flex-col gap-4 h-full">
       <h2 className="text-lg font-semibold text-gray-200">
-        Поставете документа под камерата
+        {label ?? "Поставете документа под камерата"}
       </h2>
 
       {/* Видео контейнер */}
@@ -69,7 +71,7 @@ export function CameraPanel({ onCapture, scanning }: Props) {
                    disabled:opacity-40 disabled:cursor-not-allowed
                    transition-all duration-150"
       >
-        {scanning ? "АНАЛИЗИРАМ..." : "ДИГИТАЛИЗИРАЙ"}
+        {scanning ? "АНАЛИЗИРАМ..." : (actionLabel ?? "ДИГИТАЛИЗИРАЙ")}
       </button>
     </div>
   );

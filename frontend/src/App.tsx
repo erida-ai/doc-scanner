@@ -1,10 +1,26 @@
-import { useSession } from "./hooks/useSession";
-import { CameraPanel }  from "./components/CameraPanel";
-import { ResultsPanel } from "./components/ResultsPanel";
-import { ChatPanel }    from "./components/ChatPanel";
+import { useState } from "react";
+import { useSession }       from "./hooks/useSession";
+import { CameraPanel }      from "./components/CameraPanel";
+import { ResultsPanel }     from "./components/ResultsPanel";
+import { ChatPanel }        from "./components/ChatPanel";
+import { ModuleSelector }   from "./components/ModuleSelector";
+import { ExpenseTab }       from "./ExpenseTab";
+
+type Module = null | "archive" | "expenses";
 
 export default function App() {
+  const [activeModule, setActiveModule] = useState<Module>(null);
   const { state, chatLog, chatLoading, analyze, ask, exportPdf, reset } = useSession();
+
+  if (!activeModule) {
+    return <ModuleSelector onSelect={setActiveModule} />;
+  }
+
+  if (activeModule === "expenses") {
+    return <ExpenseTab onBack={() => setActiveModule(null)} />;
+  }
+
+  // ── Архив модул ──────────────────────────────────────────────────────────
 
   const isScanning = state.phase === "scanning";
   const hasResult  = state.phase === "result";
@@ -12,14 +28,23 @@ export default function App() {
   return (
     <div className="min-h-screen bg-brand-dark flex flex-col">
       <header className="border-b border-brand-border px-6 py-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-white tracking-tight">
-            Дигиталният Архивар
-          </h1>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Powered by Google Cloud &amp; Gemini
-          </p>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => { reset(); setActiveModule(null); }}
+            className="text-gray-500 hover:text-white transition-colors text-sm"
+          >
+            ← Назад
+          </button>
+          <div>
+            <h1 className="text-xl font-bold text-white tracking-tight">
+              Дигитален Архив
+            </h1>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Powered by Google Cloud &amp; Gemini
+            </p>
+          </div>
         </div>
+
         {hasResult && (
           <div className="flex gap-2">
             <button
@@ -62,7 +87,6 @@ export default function App() {
           {hasResult && (
             <>
               <ResultsPanel analysis={state.analysis} />
-
               <div className="border-t border-brand-border pt-6">
                 <ChatPanel
                   quickQuestions={state.quickQuestions}

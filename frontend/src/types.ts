@@ -1,5 +1,20 @@
 // Типовете съответстват 1:1 на Pydantic моделите в backend/models.py
 
+export interface ExpenseAnalysis {
+  merchant_name:  string | null;
+  date:           string | null;
+  total_amount:   number | null;
+  vat_amount:     number | null;
+  category:       string | null;
+  notes:          string | null;
+  auto_approved:  boolean;
+}
+
+export interface ExpenseResponse {
+  session_id: string;
+  expense:    ExpenseAnalysis;
+}
+
 export interface FuelData {
   plate_number:    string | null;
   fuel_type:       string | null;
