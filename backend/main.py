@@ -150,6 +150,12 @@ async def analyze_expense(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
 
+    if expense.document_type not in ("receipt", "invoice"):
+        raise HTTPException(
+            status_code=422,
+            detail="Документът не е касова бележка или фактура. Моля, сканирайте валиден разходен документ.",
+        )
+
     _save_expense(session_id, expense)
 
     return {"session_id": session_id, "expense": expense.model_dump()}

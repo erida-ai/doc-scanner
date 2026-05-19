@@ -3,6 +3,7 @@ from typing import Optional
 
 
 class ExpenseAnalysis(BaseModel):
+    document_type:  Optional[str]   = None  # "receipt" | "invoice" | "unsupported"
     merchant_name:  Optional[str]   = None
     date:           Optional[str]   = None
     total_amount:   Optional[float] = None

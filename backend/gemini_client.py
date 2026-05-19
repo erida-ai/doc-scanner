@@ -72,9 +72,17 @@ def _parse_response(text: str) -> DocumentAnalysis:
 
 
 EXPENSE_PROMPT = """
-Анализирай изображението на касова бележка или малка фактура. Върни САМО валиден JSON без markdown блокове.
+Анализирай изображението. Върни САМО валиден JSON без markdown блокове.
+
+Първо определи типа документ:
+- "receipt"     — касова бележка, фискален бон, бележка за гориво, разписка
+- "invoice"     — фактура (данъчна или проформа)
+- "unsupported" — всичко друго (договор, лична карта, паспорт, снимка, и т.н.)
+
+Ако document_type е "unsupported", попълни само него и остави останалите полета null.
 
 {
+  "document_type": "receipt",
   "merchant_name": "Наименование на търговеца, ресторанта или магазина",
   "date": "Дата на бележката (DD.MM.YYYY или оригинален формат)",
   "total_amount": 45.60,
@@ -86,7 +94,7 @@ EXPENSE_PROMPT = """
 total_amount и vat_amount са числа без валута (само цифри). Липсващите стойности → null.
 """
 
-EXPENSE_FIELDS = {"merchant_name", "date", "total_amount", "vat_amount", "category", "notes"}
+EXPENSE_FIELDS = {"document_type", "merchant_name", "date", "total_amount", "vat_amount", "category", "notes"}
 
 
 def _parse_expense_response(text: str) -> ExpenseAnalysis:
