@@ -18,7 +18,7 @@ BASE_PROMPT = """
 
 Използвай следния формат:
 {{
-  "document_type": "Тип на документа (договор, фактура, касова бележка, бележка за гориво и др.)",
+  "document_type": "contract | invoice | fuel_receipt | generic",
   "vendor_or_parties": "Имена на фирмата/страните",
   "date": "Дата и час на издаване",
   "total_amount": "Обща стойност с валута",
@@ -28,9 +28,15 @@ BASE_PROMPT = """
   "fuel_data": null
 }}
 
+Стойностите на document_type:
+- "contract"     — договор, споразумение, анекс
+- "invoice"      — фактура (данъчна или проформа), без гориво
+- "fuel_receipt" — касова бележка или фактура за гориво/Adblue
+- "generic"      — всичко друго
+
 {extra_prompt}
 
-АКО документът е касова бележка или фактура за гориво, замени "fuel_data": null с:
+АКО document_type е "fuel_receipt", замени "fuel_data": null с:
 {{
   "plate_number": "Рег. № на МПС или null",
   "fuel_type": "Дизел / Бензин А95 / Бензин А98 / LPG / Adblue",
@@ -84,17 +90,18 @@ EXPENSE_PROMPT = """
 {
   "document_type": "receipt",
   "merchant_name": "Наименование на търговеца, ресторанта или магазина",
-  "date": "Дата на бележката (DD.MM.YYYY или оригинален формат)",
+  "date": "Дата на бележката във формат DD.MM.YYYY",
   "total_amount": 45.60,
   "vat_amount": 7.60,
+  "currency": "BGN",
   "category": "гориво / ресторант / транспорт / хотел / офис консумативи / друго",
   "notes": "Допълнителни бележки или null"
 }
 
-total_amount и vat_amount са числа без валута (само цифри). Липсващите стойности → null.
+total_amount и vat_amount са числа без валута (само цифри). currency е ISO 4217 код (BGN, EUR, USD...). Липсващите стойности → null.
 """
 
-EXPENSE_FIELDS = {"document_type", "merchant_name", "date", "total_amount", "vat_amount", "category", "notes"}
+EXPENSE_FIELDS = {"document_type", "merchant_name", "date", "total_amount", "vat_amount", "currency", "category", "notes"}
 
 
 def _parse_expense_response(text: str) -> ExpenseAnalysis:

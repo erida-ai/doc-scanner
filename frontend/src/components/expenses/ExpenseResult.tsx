@@ -7,7 +7,8 @@ interface Props {
 
 export function ExpenseResult({ expense }: Props) {
   const [approvalSent, setApprovalSent] = useState(false);
-  const { auto_approved: approved } = expense;
+  const { auto_approved: approved, currency } = expense;
+  const cur = currency ?? "?";
 
   return (
     <div className="flex flex-col gap-4">
@@ -19,13 +20,13 @@ export function ExpenseResult({ expense }: Props) {
           <span className="text-gray-400 text-sm">Обща сума</span>
           <span className="text-4xl font-bold text-white">
             {expense.total_amount != null
-              ? `${expense.total_amount.toFixed(2)} €`
+              ? `${expense.total_amount.toFixed(2)} ${cur}`
               : "—"}
           </span>
         </div>
         {expense.vat_amount != null && (
           <p className="text-gray-500 text-xs mt-1 text-right">
-            от които ДДС: {expense.vat_amount.toFixed(2)} €
+            от които ДДС: {expense.vat_amount.toFixed(2)} {cur}
           </p>
         )}
       </div>
@@ -82,7 +83,7 @@ export function ExpenseResult({ expense }: Props) {
 
         {!approved && !approvalSent && (
           <p className="text-xs text-gray-500 mt-2 ml-[22px]">
-            Сумата надвишава прага от 100 €
+            Сумата надвишава прага от 100 {cur}
           </p>
         )}
         {approvalSent && (

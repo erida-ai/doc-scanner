@@ -82,7 +82,7 @@ GEMINI_API_KEY=...
 
 ## AI модел
 
-**Model:** `gemini-2.5-flash` (дефиниран в `backend/gemini_client.py` като `MODEL`)
+**Model:** `gemini-3.1-flash-lite` (дефиниран в `backend/gemini_client.py` като `MODEL`)
 
 SDK: `google-genai` (`from google import genai`). НЕ `google-generativeai` (deprecated) и НЕ Vertex AI.
 

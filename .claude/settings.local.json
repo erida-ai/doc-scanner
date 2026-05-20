@@ -8,7 +8,9 @@
       "Bash(uvicorn backend.main:app --reload --port 8000)",
       "Bash(python3 -c \"import fpdf; print\\(fpdf.__version__\\)\")",
       "Bash(gcloud services enable *)",
-      "Bash(gcloud org-policies list *)"
+      "Bash(gcloud org-policies list *)",
+      "Bash(./deploy-frontend.sh)",
+      "Bash(./deploy-backend.sh)"
     ]
   }
 }

@@ -8,6 +8,7 @@ class ExpenseAnalysis(BaseModel):
     date:           Optional[str]   = None
     total_amount:   Optional[float] = None
     vat_amount:     Optional[float] = None
+    currency:       Optional[str]   = None  # "BGN" | "EUR" | "USD" | ...
     category:       Optional[str]   = None
     notes:          Optional[str]   = None
     auto_approved:  bool            = False

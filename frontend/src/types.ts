@@ -5,6 +5,7 @@ export interface ExpenseAnalysis {
   date:           string | null;
   total_amount:   number | null;
   vat_amount:     number | null;
+  currency:       string | null;
   category:       string | null;
   notes:          string | null;
   auto_approved:  boolean;

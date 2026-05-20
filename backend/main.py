@@ -169,7 +169,8 @@ def export_expense_csv(session_id: str):
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Дата", "Търговец", "Категория", "Сума (€)", "ДДС (€)", "Статус"])
+    currency = expense.currency or "?"
+    writer.writerow(["Дата", "Търговец", "Категория", f"Сума ({currency})", f"ДДС ({currency})", "Статус"])
     writer.writerow([
         expense.date or "",
         expense.merchant_name or "",
