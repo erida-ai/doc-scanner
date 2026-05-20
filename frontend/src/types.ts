@@ -11,9 +11,25 @@ export interface ExpenseAnalysis {
   auto_approved:  boolean;
 }
 
-export interface ExpenseResponse {
+export interface BatchExpenseItem {
+  filename: string;
+  expense:  ExpenseAnalysis | null;
+  error:    string | null;
+}
+
+export interface BatchExpenseResponse {
+  batch_id: string;
+  results:  BatchExpenseItem[];
+}
+
+export interface ScanExpenseItem {
   session_id: string;
   expense:    ExpenseAnalysis;
+}
+
+export interface ExpenseResponse {
+  batch_id: string;
+  results:  ScanExpenseItem[];
 }
 
 export interface FuelData {

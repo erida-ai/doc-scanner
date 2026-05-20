@@ -3,16 +3,20 @@ import type { ExpenseAnalysis } from "../../types";
 
 interface Props {
   expense: ExpenseAnalysis;
+  index?:  number;
 }
 
-export function ExpenseResult({ expense }: Props) {
+export function ExpenseResult({ expense, index }: Props) {
   const [approvalSent, setApprovalSent] = useState(false);
+
   const { auto_approved: approved, currency } = expense;
   const cur = currency ?? "?";
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold text-gray-200">Резултат</h2>
+      <h2 className="text-lg font-semibold text-gray-200">
+        {index != null ? `Бележка ${index}` : "Резултат"}
+      </h2>
 
       {/* Обща сума */}
       <div className="rounded-xl border border-brand-border bg-brand-panel p-5">

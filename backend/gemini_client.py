@@ -78,33 +78,35 @@ def _parse_response(text: str) -> DocumentAnalysis:
 
 
 EXPENSE_PROMPT = """
-Анализирай изображението. Върни САМО валиден JSON без markdown блокове.
+Анализирай изображението. Ако виждаш повече от една касова бележка или фактура, върни масив с отделен обект за всяка. Ако има само един документ, върни масив с един елемент.
 
-Първо определи типа документ:
-- "receipt"     — касова бележка, фискален бон, бележка за гориво, разписка
+Върни САМО валиден JSON масив без markdown блокове:
+
+[
+  {
+    "document_type": "receipt | invoice | unsupported",
+    "merchant_name": "Наименование на търговеца, ресторанта или магазина",
+    "date": "DD.MM.YYYY",
+    "total_amount": 45.60,
+    "vat_amount": 7.60,
+    "currency": "BGN",
+    "category": "гориво / ресторант / транспорт / хотел / офис консумативи / друго",
+    "notes": null
+  }
+]
+
+Типове:
+- "receipt"     — касова бележка, фискален бон, разписка
 - "invoice"     — фактура (данъчна или проформа)
-- "unsupported" — всичко друго (договор, лична карта, паспорт, снимка, и т.н.)
+- "unsupported" — всичко друго
 
-Ако document_type е "unsupported", попълни само него и остави останалите полета null.
-
-{
-  "document_type": "receipt",
-  "merchant_name": "Наименование на търговеца, ресторанта или магазина",
-  "date": "Дата на бележката във формат DD.MM.YYYY",
-  "total_amount": 45.60,
-  "vat_amount": 7.60,
-  "currency": "BGN",
-  "category": "гориво / ресторант / транспорт / хотел / офис консумативи / друго",
-  "notes": "Допълнителни бележки или null"
-}
-
-total_amount и vat_amount са числа без валута (само цифри). currency е ISO 4217 код (BGN, EUR, USD...). Липсващите стойности → null.
+total_amount и vat_amount са числа. currency е ISO 4217 (BGN, EUR, USD...). Липсващите стойности → null.
 """
 
 EXPENSE_FIELDS = {"document_type", "merchant_name", "date", "total_amount", "vat_amount", "currency", "category", "notes"}
 
 
-def _parse_expense_response(text: str) -> ExpenseAnalysis:
+def _parse_expense_response(text: str) -> list[ExpenseAnalysis]:
     text = text.strip()
     if text.startswith("```"):
         text = text.split("```")[1]
@@ -112,13 +114,18 @@ def _parse_expense_response(text: str) -> ExpenseAnalysis:
             text = text[4:]
         text = text.strip()
     data = json.loads(text)
-    filtered = {k: v for k, v in data.items() if k in EXPENSE_FIELDS}
-    expense = ExpenseAnalysis(**filtered)
-    expense.auto_approved = (expense.total_amount is not None and expense.total_amount < 100.0)
-    return expense
+    if isinstance(data, dict):
+        data = [data]
+    results = []
+    for item in data:
+        filtered = {k: v for k, v in item.items() if k in EXPENSE_FIELDS}
+        expense = ExpenseAnalysis(**filtered)
+        expense.auto_approved = (expense.total_amount is not None and expense.total_amount < 100.0)
+        results.append(expense)
+    return results
 
 
-def analyze_expense(image_bytes: bytes, session_id: str) -> ExpenseAnalysis:
+def analyze_expense(image_bytes: bytes, session_id: str) -> list[ExpenseAnalysis]:
     assert _client, "gemini_client.init() не е извикан"
     chat = _client.chats.create(model=MODEL)
     _store(session_id, chat)
@@ -134,7 +141,7 @@ def analyze_expense(image_bytes: bytes, session_id: str) -> ExpenseAnalysis:
         return _parse_expense_response(response.text)
     except json.JSONDecodeError:
         response2 = chat.send_message(
-            message="Върни САМО чист JSON без никакъв друг текст или markdown."
+            message="Върни САМО чист JSON масив без никакъв друг текст или markdown."
         )
         return _parse_expense_response(response2.text)
 

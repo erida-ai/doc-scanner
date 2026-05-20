@@ -26,6 +26,7 @@ FRONTEND_DIST  = Path(__file__).parent.parent / "frontend" / "dist"
 # Съхранява analysis + image bytes за всяка активна сесия (LRU, max 20)
 _session_store: OrderedDict[str, tuple[DocumentAnalysis, bytes]] = OrderedDict()
 _expense_store: OrderedDict[str, ExpenseAnalysis] = OrderedDict()
+_batch_store:   OrderedDict[str, list[dict]] = OrderedDict()
 MAX_STORE = 20
 
 
@@ -39,6 +40,12 @@ def _save_expense(session_id: str, expense: ExpenseAnalysis) -> None:
     if len(_expense_store) >= MAX_STORE:
         _expense_store.popitem(last=False)
     _expense_store[session_id] = expense
+
+
+def _save_batch(batch_id: str, items: list[dict]) -> None:
+    if len(_batch_store) >= MAX_STORE:
+        _batch_store.popitem(last=False)
+    _batch_store[batch_id] = items
 
 
 @asynccontextmanager
@@ -146,19 +153,97 @@ async def analyze_expense(file: UploadFile = File(...)):
     session_id = str(uuid.uuid4())
 
     try:
-        expense = gemini_client.analyze_expense(image_bytes, session_id)
+        expenses = gemini_client.analyze_expense(image_bytes, session_id)
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
 
-    if expense.document_type not in ("receipt", "invoice"):
+    valid = [e for e in expenses if e.document_type in ("receipt", "invoice")]
+    if not valid:
         raise HTTPException(
             status_code=422,
             detail="Документът не е касова бележка или фактура. Моля, сканирайте валиден разходен документ.",
         )
 
-    _save_expense(session_id, expense)
+    batch_id = str(uuid.uuid4())
+    results = []
+    batch_items = []
+    for expense in valid:
+        sid = str(uuid.uuid4())
+        _save_expense(sid, expense)
+        results.append({"session_id": sid, "expense": expense.model_dump()})
+        batch_items.append({"filename": f"scan-{sid[:8]}", "expense": expense.model_dump(), "error": None})
 
-    return {"session_id": session_id, "expense": expense.model_dump()}
+    _save_batch(batch_id, batch_items)
+    return {"batch_id": batch_id, "results": results}
+
+
+@app.post("/api/expenses/analyze-batch")
+async def analyze_expense_batch(files: list[UploadFile] = File(...)):
+    if len(files) > 20:
+        raise HTTPException(status_code=400, detail="Максимум 20 файла наведнъж.")
+
+    batch_id = str(uuid.uuid4())
+    items: list[dict] = []
+
+    for file in files:
+        image_bytes = await file.read()
+        if len(image_bytes) > 20 * 1024 * 1024:
+            items.append({"filename": file.filename, "expense": None, "error": "Файлът е прекалено голям (макс. 20 MB)."})
+            continue
+
+        session_id = str(uuid.uuid4())
+        try:
+            expenses = gemini_client.analyze_expense(image_bytes, session_id)
+        except Exception as e:
+            items.append({"filename": file.filename, "expense": None, "error": f"Gemini грешка: {e}"})
+            continue
+
+        valid = [e for e in expenses if e.document_type in ("receipt", "invoice")]
+        if not valid:
+            items.append({"filename": file.filename, "expense": None, "error": "Не е касова бележка или фактура."})
+            continue
+
+        for i, expense in enumerate(valid):
+            sid = str(uuid.uuid4())
+            _save_expense(sid, expense)
+            label = file.filename if len(valid) == 1 else f"{file.filename} ({i + 1}/{len(valid)})"
+            items.append({"filename": label, "expense": expense.model_dump(), "error": None})
+
+    _save_batch(batch_id, items)
+    return {"batch_id": batch_id, "results": items}
+
+
+@app.get("/api/expenses/export-batch/{batch_id}")
+def export_expense_batch_csv(batch_id: str):
+    items = _batch_store.get(batch_id)
+    if not items:
+        raise HTTPException(status_code=404, detail="Batch-ът не е намерен или е изтекъл.")
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Файл", "Дата", "Търговец", "Категория", "Сума", "ДДС", "Валута", "Статус"])
+    for item in items:
+        if item["error"]:
+            writer.writerow([item["filename"], "", "", "", "", "", "", f"Грешка: {item['error']}"])
+        else:
+            e = item["expense"]
+            writer.writerow([
+                item["filename"],
+                e["date"] or "",
+                e["merchant_name"] or "",
+                e["category"] or "",
+                f"{e['total_amount']:.2f}" if e["total_amount"] is not None else "",
+                f"{e['vat_amount']:.2f}"   if e["vat_amount"]   is not None else "",
+                e["currency"] or "",
+                "Одобрен" if e["auto_approved"] else "Чака одобрение",
+            ])
+
+    csv_bytes = output.getvalue().encode("utf-8-sig")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="batch-{batch_id[:8]}.csv"'},
+    )
 
 
 @app.get("/api/expenses/export/{session_id}")
