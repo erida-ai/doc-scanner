@@ -3,15 +3,17 @@ import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 
 const ALLOWED_DOMAIN = "erida.ai";
+const DEV_BYPASS = import.meta.env.VITE_DEV_BYPASS_AUTH === "true";
 
 type AuthState = "loading" | "unauthenticated" | "wrong_domain" | "authenticated";
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AuthState>("loading");
+  const [state, setState] = useState<AuthState>(DEV_BYPASS ? "authenticated" : "loading");
   const [error, setError] = useState("");
   const wrongDomainRef = useRef(false);
 
   useEffect(() => {
+    if (DEV_BYPASS) return;
     return onAuthStateChanged(auth, (u) => {
       if (!u) {
         // Keep wrong_domain visible after signOut completes
