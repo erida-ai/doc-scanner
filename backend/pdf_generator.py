@@ -1,5 +1,4 @@
 import io
-import json
 import pathlib
 import tempfile
 from datetime import datetime
@@ -9,22 +8,21 @@ from fpdf import FPDF
 
 from backend.models import DocumentAnalysis
 
-COUNTER_FILE = pathlib.Path("scan_counter.json")
-
 
 def _resolve_fonts() -> tuple[str, str]:
     candidates = [
-        # macOS
-        ("/System/Library/Fonts/Supplemental/Arial.ttf",
-         "/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
-        # Linux — Liberation Sans (free Arial replacement, full Cyrillic support)
-        ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
+        (
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        ),
+        (
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        ),
     ]
     for regular, bold in candidates:
         if pathlib.Path(regular).exists() and pathlib.Path(bold).exists():
             return regular, bold
-    # Fallback: DejaVu bundled with fpdf2 (supports Cyrillic)
     font_dir = pathlib.Path(_fpdf_pkg.__file__).parent / "fonts"
     return str(font_dir / "DejaVuSans.ttf"), str(font_dir / "DejaVuSans.ttf")
 
@@ -39,15 +37,7 @@ DOC_TYPE_LABELS = {
 }
 
 
-def _next_number() -> int:
-    data = json.loads(COUNTER_FILE.read_text()) if COUNTER_FILE.exists() else {"count": 0}
-    data["count"] += 1
-    COUNTER_FILE.write_text(json.dumps(data))
-    return data["count"]
-
-
-def generate(analysis: DocumentAnalysis, image_bytes: bytes) -> bytes:
-    number    = _next_number()
+def generate(analysis: DocumentAnalysis, image_bytes: bytes, scan_number: int) -> bytes:
     scan_date = datetime.now().strftime("%d.%m.%Y  %H:%M")
 
     doc_type_key   = analysis.document_type or "generic"
@@ -61,7 +51,7 @@ def generate(analysis: DocumentAnalysis, image_bytes: bytes) -> bytes:
     pdf.add_font("Arial", style="",  fname=FONT_PATH)
     pdf.add_font("Arial", style="B", fname=FONT_BOLD)
 
-    page_w = pdf.w - 2 * pdf.l_margin   # ширина на писменото поле
+    page_w = pdf.w - 2 * pdf.l_margin
 
     # ── Заглавие ────────────────────────────────────────────────────────────
     pdf.set_font("Arial", style="B", size=16)
@@ -81,7 +71,7 @@ def generate(analysis: DocumentAnalysis, image_bytes: bytes) -> bytes:
 
     meta_row("Тип документ:",      doc_type_label)
     meta_row("Дата на сканиране:", scan_date)
-    meta_row("Пореден номер:",     f"#{number:04d}")
+    meta_row("Пореден номер:",     f"#{scan_number:04d}")
 
     pdf.ln(3)
     pdf.set_draw_color(180, 180, 180)
@@ -164,7 +154,6 @@ def generate(analysis: DocumentAnalysis, image_bytes: bytes) -> bytes:
     pdf.cell(page_w, 7, "Оригинален документ:", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
 
-    # Запис на изображението като временен файл (fpdf2 изисква path или BytesIO)
     with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
         tmp.write(image_bytes)
         tmp_path = tmp.name

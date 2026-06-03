@@ -1,9 +1,6 @@
-import { useState, useCallback } from "react";
-import type {
-  AnalyzeResponse,
-  ChatMessage,
-  DocumentAnalysis,
-} from "../types";
+import { useCallback, useState } from "react";
+import { apiFetch } from "../api";
+import type { AnalyzeResponse, ChatMessage, DocumentAnalysis } from "../types";
 
 type SessionState =
   | { phase: "idle" }
@@ -12,8 +9,8 @@ type SessionState =
   | { phase: "error"; message: string };
 
 export function useSession() {
-  const [state, setState] = useState<SessionState>({ phase: "idle" });
-  const [chatLog, setChatLog]     = useState<ChatMessage[]>([]);
+  const [state, setState]           = useState<SessionState>({ phase: "idle" });
+  const [chatLog, setChatLog]       = useState<ChatMessage[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
 
   const analyze = useCallback(async (imageBlob: Blob) => {
@@ -24,7 +21,7 @@ export function useSession() {
     form.append("file", imageBlob, "scan.jpg");
 
     try {
-      const res  = await fetch("/api/analyze", { method: "POST", body: form });
+      const res  = await apiFetch("/api/analyze", { method: "POST", body: form });
       if (!res.ok) throw new Error((await res.json()).detail ?? "Грешка при анализ.");
       const data: AnalyzeResponse = await res.json();
       setState({
@@ -42,13 +39,13 @@ export function useSession() {
     if (state.phase !== "result") return;
     setChatLoading(true);
     try {
-      const res = await fetch("/api/chat", {
+      const res = await apiFetch("/api/chat", {
         method:  "POST",
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ session_id: state.sessionId, question }),
       });
       const data = await res.json();
-      setChatLog((prev) => [...prev, { question, answer: data.answer }]);
+      setChatLog(prev => [...prev, { question, answer: data.answer }]);
     } finally {
       setChatLoading(false);
     }
@@ -56,7 +53,7 @@ export function useSession() {
 
   const exportPdf = useCallback(async () => {
     if (state.phase !== "result") return;
-    const res = await fetch(`/api/export/${state.sessionId}`);
+    const res = await apiFetch(`/api/export/${state.sessionId}`);
     if (!res.ok) return;
     const blob = await res.blob();
     const url  = URL.createObjectURL(blob);
@@ -67,10 +64,19 @@ export function useSession() {
     URL.revokeObjectURL(url);
   }, [state]);
 
+  const restoreSession = useCallback((
+    sessionId:      string,
+    analysis:       DocumentAnalysis,
+    quickQuestions: string[],
+  ) => {
+    setState({ phase: "result", sessionId, analysis, quickQuestions });
+    setChatLog([]);
+  }, []);
+
   const reset = useCallback(() => {
     setState({ phase: "idle" });
     setChatLog([]);
   }, []);
 
-  return { state, chatLog, chatLoading, analyze, ask, exportPdf, reset };
+  return { state, chatLog, chatLoading, analyze, ask, exportPdf, reset, restoreSession };
 }

@@ -1,58 +1,47 @@
+import base64
+import json
 import os
 import uuid
-from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
 load_dotenv()
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-import csv
-import io
-
-from backend import gemini_client, pdf_generator
+from backend import auth as auth_module, database, gemini_client, pdf_generator
 from backend.document_registry import REGISTRY, BY_ID
-from backend.models import DocumentAnalysis, ExpenseAnalysis
+from backend.models import DocumentAnalysis
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+MONGODB_URI    = os.environ.get("MONGODB_URI", "mongodb://localhost:27017")
+MONGODB_DB     = os.environ.get("MONGODB_DB", "virtual_archive")
+COUNTER_FILE   = Path("scan_counter.json")
 FRONTEND_DIST  = Path(__file__).parent.parent / "frontend" / "dist"
-
-# Съхранява analysis + image bytes за всяка активна сесия (LRU, max 20)
-_session_store: OrderedDict[str, tuple[DocumentAnalysis, bytes]] = OrderedDict()
-_expense_store: OrderedDict[str, ExpenseAnalysis] = OrderedDict()
-_batch_store:   OrderedDict[str, list[dict]] = OrderedDict()
-MAX_STORE = 20
-
-
-def _save_session(session_id: str, analysis: DocumentAnalysis, image_bytes: bytes) -> None:
-    if len(_session_store) >= MAX_STORE:
-        _session_store.popitem(last=False)
-    _session_store[session_id] = (analysis, image_bytes)
-
-
-def _save_expense(session_id: str, expense: ExpenseAnalysis) -> None:
-    if len(_expense_store) >= MAX_STORE:
-        _expense_store.popitem(last=False)
-    _expense_store[session_id] = expense
-
-
-def _save_batch(batch_id: str, items: list[dict]) -> None:
-    if len(_batch_store) >= MAX_STORE:
-        _batch_store.popitem(last=False)
-    _batch_store[batch_id] = items
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY не е зададен. Добави го в .env файла.")
+
     gemini_client.init(GEMINI_API_KEY)
+    auth_module.init()
+    database.init(MONGODB_URI, MONGODB_DB)
+
+    # Seed MongoDB counter from existing scan_counter.json (migration)
+    if COUNTER_FILE.exists():
+        try:
+            data = json.loads(COUNTER_FILE.read_text())
+            await database.seed_counter(data.get("count", 0))
+        except Exception:
+            pass
+
     yield
 
 
@@ -66,6 +55,17 @@ app.add_middleware(
 )
 
 
+# ── Auth dependency ──────────────────────────────────────────────────────────
+
+async def current_user(authorization: str | None = Header(default=None)) -> str:
+    try:
+        return auth_module.get_user_id(authorization)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Неоторизиран достъп.")
+
+
+# ── Endpoints ────────────────────────────────────────────────────────────────
+
 @app.get("/api/health")
 def health():
     return {
@@ -78,7 +78,11 @@ def health():
 
 
 @app.post("/api/analyze")
-async def analyze(file: UploadFile = File(...)):
+async def analyze(
+    file: UploadFile = File(...),
+    authorization: str | None = Header(default=None),
+):
+    user_id = await current_user(authorization)
     image_bytes = await file.read()
     if len(image_bytes) > 20 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Файлът е прекалено голям (макс. 20 MB).")
@@ -90,7 +94,8 @@ async def analyze(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
 
-    _save_session(session_id, analysis, image_bytes)
+    scan_number = await database.next_scan_number()
+    await database.save_document(session_id, user_id, analysis.model_dump(), image_bytes, scan_number)
 
     matched   = BY_ID.get(analysis.document_type)
     questions = matched.quick_questions if matched else REGISTRY[-1].quick_questions
@@ -99,6 +104,7 @@ async def analyze(file: UploadFile = File(...)):
         "session_id":      session_id,
         "analysis":        analysis.model_dump(),
         "quick_questions": questions,
+        "scan_number":     scan_number,
     }
 
 
@@ -125,152 +131,68 @@ def chat(req: ChatRequest):
 
 
 @app.get("/api/export/{session_id}")
-def export_pdf(session_id: str):
-    entry = _session_store.get(session_id)
-    if not entry:
-        raise HTTPException(status_code=404, detail="Сесията не е намерена или е изтекла.")
+async def export_pdf(
+    session_id: str,
+    authorization: str | None = Header(default=None),
+):
+    user_id = await current_user(authorization)
+    doc = await database.get_document(session_id)
+    if not doc or doc["user_id"] != user_id:
+        raise HTTPException(status_code=404, detail="Документът не е намерен.")
 
-    analysis, image_bytes = entry
+    analysis    = DocumentAnalysis(**doc["analysis"])
+    image_bytes = base64.b64decode(doc["image_b64"])
+    scan_number = doc["scan_number"]
+
     try:
-        pdf_bytes = pdf_generator.generate(analysis, image_bytes)
+        pdf_bytes = pdf_generator.generate(analysis, image_bytes, scan_number)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Грешка при генериране на PDF: {e}")
 
-    filename = f"arhiv-{session_id[:8]}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="arhiv-{session_id[:8]}.pdf"'},
     )
 
 
-@app.post("/api/expenses/analyze")
-async def analyze_expense(file: UploadFile = File(...)):
-    image_bytes = await file.read()
-    if len(image_bytes) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Файлът е прекалено голям (макс. 20 MB).")
+@app.get("/api/history")
+async def get_history(
+    limit: int = 20,
+    skip: int = 0,
+    authorization: str | None = Header(default=None),
+):
+    user_id = await current_user(authorization)
+    docs, total = await database.get_history(user_id, min(limit, 50), skip)
+    return {"documents": docs, "total": total}
 
-    session_id = str(uuid.uuid4())
+
+@app.post("/api/history/{doc_id}/restore")
+async def restore_document(
+    doc_id: str,
+    authorization: str | None = Header(default=None),
+):
+    user_id = await current_user(authorization)
+    doc = await database.get_document(doc_id)
+    if not doc or doc["user_id"] != user_id:
+        raise HTTPException(status_code=404, detail="Документът не е намерен.")
+
+    image_bytes      = base64.b64decode(doc["image_b64"])
+    analysis_summary = json.dumps(doc["analysis"], ensure_ascii=False)
 
     try:
-        expenses = gemini_client.analyze_expense(image_bytes, session_id)
+        gemini_client.restore_session(doc_id, image_bytes, analysis_summary)
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
 
-    valid = [e for e in expenses if e.document_type in ("receipt", "invoice")]
-    if not valid:
-        raise HTTPException(
-            status_code=422,
-            detail="Документът не е касова бележка или фактура. Моля, сканирайте валиден разходен документ.",
-        )
+    matched   = BY_ID.get(doc["analysis"].get("document_type", ""))
+    questions = matched.quick_questions if matched else REGISTRY[-1].quick_questions
 
-    batch_id = str(uuid.uuid4())
-    results = []
-    batch_items = []
-    for expense in valid:
-        sid = str(uuid.uuid4())
-        _save_expense(sid, expense)
-        results.append({"session_id": sid, "expense": expense.model_dump()})
-        batch_items.append({"filename": f"scan-{sid[:8]}", "expense": expense.model_dump(), "error": None})
-
-    _save_batch(batch_id, batch_items)
-    return {"batch_id": batch_id, "results": results}
-
-
-@app.post("/api/expenses/analyze-batch")
-async def analyze_expense_batch(files: list[UploadFile] = File(...)):
-    if len(files) > 20:
-        raise HTTPException(status_code=400, detail="Максимум 20 файла наведнъж.")
-
-    batch_id = str(uuid.uuid4())
-    items: list[dict] = []
-
-    for file in files:
-        image_bytes = await file.read()
-        if len(image_bytes) > 20 * 1024 * 1024:
-            items.append({"filename": file.filename, "expense": None, "error": "Файлът е прекалено голям (макс. 20 MB)."})
-            continue
-
-        session_id = str(uuid.uuid4())
-        try:
-            expenses = gemini_client.analyze_expense(image_bytes, session_id)
-        except Exception as e:
-            items.append({"filename": file.filename, "expense": None, "error": f"Gemini грешка: {e}"})
-            continue
-
-        valid = [e for e in expenses if e.document_type in ("receipt", "invoice")]
-        if not valid:
-            items.append({"filename": file.filename, "expense": None, "error": "Не е касова бележка или фактура."})
-            continue
-
-        for i, expense in enumerate(valid):
-            sid = str(uuid.uuid4())
-            _save_expense(sid, expense)
-            label = file.filename if len(valid) == 1 else f"{file.filename} ({i + 1}/{len(valid)})"
-            items.append({"filename": label, "expense": expense.model_dump(), "error": None})
-
-    _save_batch(batch_id, items)
-    return {"batch_id": batch_id, "results": items}
-
-
-@app.get("/api/expenses/export-batch/{batch_id}")
-def export_expense_batch_csv(batch_id: str):
-    items = _batch_store.get(batch_id)
-    if not items:
-        raise HTTPException(status_code=404, detail="Batch-ът не е намерен или е изтекъл.")
-
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(["Файл", "Дата", "Търговец", "Категория", "Сума", "ДДС", "Валута", "Статус"])
-    for item in items:
-        if item["error"]:
-            writer.writerow([item["filename"], "", "", "", "", "", "", f"Грешка: {item['error']}"])
-        else:
-            e = item["expense"]
-            writer.writerow([
-                item["filename"],
-                e["date"] or "",
-                e["merchant_name"] or "",
-                e["category"] or "",
-                f"{e['total_amount']:.2f}" if e["total_amount"] is not None else "",
-                f"{e['vat_amount']:.2f}"   if e["vat_amount"]   is not None else "",
-                e["currency"] or "",
-                "Одобрен" if e["auto_approved"] else "Чака одобрение",
-            ])
-
-    csv_bytes = output.getvalue().encode("utf-8-sig")
-    return Response(
-        content=csv_bytes,
-        media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="batch-{batch_id[:8]}.csv"'},
-    )
-
-
-@app.get("/api/expenses/export/{session_id}")
-def export_expense_csv(session_id: str):
-    expense = _expense_store.get(session_id)
-    if not expense:
-        raise HTTPException(status_code=404, detail="Сесията не е намерена или е изтекла.")
-
-    output = io.StringIO()
-    writer = csv.writer(output)
-    currency = expense.currency or "?"
-    writer.writerow(["Дата", "Търговец", "Категория", f"Сума ({currency})", f"ДДС ({currency})", "Статус"])
-    writer.writerow([
-        expense.date or "",
-        expense.merchant_name or "",
-        expense.category or "",
-        f"{expense.total_amount:.2f}" if expense.total_amount is not None else "",
-        f"{expense.vat_amount:.2f}" if expense.vat_amount is not None else "",
-        "Одобрен" if expense.auto_approved else "Чака одобрение",
-    ])
-
-    csv_bytes = output.getvalue().encode("utf-8-sig")
-    return Response(
-        content=csv_bytes,
-        media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="razhod-{session_id[:8]}.csv"'},
-    )
+    return {
+        "session_id":      doc_id,
+        "analysis":        doc["analysis"],
+        "quick_questions": questions,
+    }
 
 
 # ── Serve React SPA (само в production build) ────────────────────────────────

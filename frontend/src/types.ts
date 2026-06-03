@@ -1,37 +1,5 @@
 // Типовете съответстват 1:1 на Pydantic моделите в backend/models.py
 
-export interface ExpenseAnalysis {
-  merchant_name:  string | null;
-  date:           string | null;
-  total_amount:   number | null;
-  vat_amount:     number | null;
-  currency:       string | null;
-  category:       string | null;
-  notes:          string | null;
-  auto_approved:  boolean;
-}
-
-export interface BatchExpenseItem {
-  filename: string;
-  expense:  ExpenseAnalysis | null;
-  error:    string | null;
-}
-
-export interface BatchExpenseResponse {
-  batch_id: string;
-  results:  BatchExpenseItem[];
-}
-
-export interface ScanExpenseItem {
-  session_id: string;
-  expense:    ExpenseAnalysis;
-}
-
-export interface ExpenseResponse {
-  batch_id: string;
-  results:  ScanExpenseItem[];
-}
-
 export interface FuelData {
   plate_number:    string | null;
   fuel_type:       string | null;
@@ -45,11 +13,11 @@ export interface FuelData {
 
 export interface DocumentAnalysis {
   document_type:     string;
-  vendor_or_parties: string;
+  vendor_or_parties: string | null;
   date:              string | null;
   total_amount:      string | null;
-  summary:           string;
-  warnings:          string;
+  summary:           string | null;
+  warnings:          string | null;
   fuel_data:         FuelData | null;
 }
 
@@ -57,22 +25,24 @@ export interface AnalyzeResponse {
   session_id:      string;
   analysis:        DocumentAnalysis;
   quick_questions: string[];
-}
-
-export interface ChatResponse {
-  answer: string;
-}
-
-export interface HealthResponse {
-  model: string;
-  document_types: Array<{
-    type_id:      string;
-    display_name: string;
-    questions:    string[];
-  }>;
+  scan_number:     number;
 }
 
 export interface ChatMessage {
   question: string;
   answer:   string;
+}
+
+export interface ArchivedDocument {
+  id:           string;
+  user_id:      string;
+  analyzed_at:  string;
+  scan_number:  number;
+  analysis:     DocumentAnalysis;
+  image_b64?:   string;
+}
+
+export interface HistoryResponse {
+  documents: ArchivedDocument[];
+  total:     number;
 }
