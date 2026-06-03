@@ -3,6 +3,7 @@ import { useExpenseSession } from "./hooks/useExpenseSession";
 import { CameraPanel }        from "./components/CameraPanel";
 import { ExpenseResult }      from "./components/expenses/ExpenseResult";
 import { BatchExpenseResult } from "./components/expenses/BatchExpenseResult";
+import { Footer }             from "./components/Footer";
 
 interface Props {
   onBack: () => void;
@@ -158,6 +159,7 @@ export function ExpenseTab({ onBack }: Props) {
           )}
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

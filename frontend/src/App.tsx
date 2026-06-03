@@ -7,6 +7,7 @@ import { ResultsPanel }     from "./components/ResultsPanel";
 import { ChatPanel }        from "./components/ChatPanel";
 import { ModuleSelector }   from "./components/ModuleSelector";
 import { ExpenseTab }       from "./ExpenseTab";
+import { Footer }           from "./components/Footer";
 
 type Module = null | "archive" | "expenses";
 
@@ -107,6 +108,7 @@ export default function App() {
           )}
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

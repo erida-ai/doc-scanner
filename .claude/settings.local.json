@@ -10,7 +10,10 @@
       "Bash(gcloud services enable *)",
       "Bash(gcloud org-policies list *)",
       "Bash(./deploy-frontend.sh)",
-      "Bash(./deploy-backend.sh)"
+      "Bash(./deploy-backend.sh)",
+      "Bash(python3 -m uvicorn backend.main:app --reload --port 8000)",
+      "Bash(npm run *)",
+      "Bash(git add *)"
     ]
   }
 }
