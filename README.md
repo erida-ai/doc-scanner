@@ -2,7 +2,7 @@
 
 Система за мигновена дигитализация и AI анализ на хартиени документи. Посетителят поставя физически документ под камера — системата го разпознава, структурира, отговаря на въпроси и генерира класифициран PDF архив.
 
-Изградена върху **Google Gemini 2.5 Flash** чрез Google AI SDK. Достъпна на живо на **https://erida-tools.web.app** (изисква @erida.ai акаунт).
+Изградена върху **Google Gemini** (`gemini-3.1-flash-lite`) чрез Google AI SDK. Достъпна на живо на **https://erida-tools.web.app** (изисква @erida.ai акаунт).
 
 ---
 
@@ -162,8 +162,13 @@ virtual-archive/
 │       │   ├── ScanOverlay    # Лазерна анимация
 │       │   ├── ResultsPanel   # Routing към FuelResult / StandardResult
 │       │   ├── ChatPanel      # Q&A интерфейс
+│       │   ├── Footer         # Показва активния AI модел (/api/health)
+│       │   ├── results/
+│       │   │   ├── FuelResult        # Dashboard за горивни бележки
+│       │   │   └── StandardResult    # Стандартен резултат (договор, фактура…)
 │       │   └── expenses/
-│       │       └── ExpenseResult  # Резултат за разходен документ
+│       │       ├── ExpenseResult     # Резултат за единичен разход
+│       │       └── BatchExpenseResult # Резултат при групово сканиране
 │       └── hooks/
 │           ├── useCamera          # MediaDevices abstraction
 │           ├── useSession         # Archive модул API state + exportPdf()
@@ -175,14 +180,18 @@ virtual-archive/
 └── Dockerfile                 # Multi-stage build: React + FastAPI
 ```
 
-**Stack:** FastAPI · Google Gemini 2.5 Flash · Firebase Auth · Firebase Hosting · Cloud Run · React · TypeScript · Vite · TailwindCSS · Framer Motion · fpdf2
+**Stack:** FastAPI · Google Gemini (`gemini-3.1-flash-lite`) · Firebase Auth · Firebase Hosting · Cloud Run · React · TypeScript · Vite · TailwindCSS · Framer Motion · fpdf2
 
 ### API endpoints
 
 | Method | Path | Описание |
 |---|---|---|
+| `GET` | `/api/health` | Активен модел и регистър на типове документи |
 | `POST` | `/api/analyze` | Анализира изображение, връща структуриран резултат |
 | `POST` | `/api/chat` | Задава въпрос в контекста на вече сканиран документ |
 | `GET` | `/api/export/{session_id}` | Генерира и сваля класифициран PDF |
-| `GET` | `/api/health` | Модел и регистър на типове документи |
+| `POST` | `/api/expenses/analyze` | Анализира изображение на касова бележка |
+| `POST` | `/api/expenses/analyze-batch` | Групов анализ на множество касови бележки |
+| `GET` | `/api/expenses/export/{session_id}` | Сваля CSV за единична бележка |
+| `GET` | `/api/expenses/export-batch/{batch_id}` | Сваля CSV за групово сканиране |
 

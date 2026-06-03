@@ -68,6 +68,7 @@ Firebase Authentication с Google Sign-In, ограничена до `@erida.ai`
 | `frontend/src/hooks/useExpenseSession.ts` | Expenses модул state + API calls |
 | `frontend/src/App.tsx` | Archive модул layout + phase routing |
 | `frontend/src/ExpenseTab.tsx` | Expenses модул layout |
+| `frontend/src/components/Footer.tsx` | Footer с активния AI модел (от `/api/health`) |
 | `scan_counter.json` | Пореден номер на PDF архивите (auto-generated) |
 | `firebase.json` | Firebase Hosting config + Cloud Run rewrites |
 
