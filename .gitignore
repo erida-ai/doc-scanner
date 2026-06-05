@@ -11,6 +11,17 @@ venv/
 # Node
 frontend/node_modules/
 frontend/dist/
+frontend/src/**/*.js
+
+# Firebase
+.firebase/
+
+# Terraform
+terraform/.terraform/
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/terraform.tfvars
+terraform/*.tfplan
 
 # Leads offline fallback
 leads_offline.csv

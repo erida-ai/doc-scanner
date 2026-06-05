@@ -3,11 +3,14 @@
 ## Команди
 
 ```bash
-# Backend (dev, hot reload)
-python3 -m uvicorn backend.main:app --reload --port 8000
+# MongoDB (ако не върви)
+docker start mongo-archive
+
+# Backend (dev, hot reload) — използвай local .venv
+.venv/bin/python3 -m uvicorn backend.main:app --reload --port 8000
 
 # Frontend (dev)
-cd frontend && npm run dev          # → http://localhost:5173
+cd frontend && VITE_DEV_BYPASS_AUTH=true npm run dev   # → http://localhost:5175
 
 # Production (всичко наведнъж)
 ./start.sh                          # → http://localhost:8000

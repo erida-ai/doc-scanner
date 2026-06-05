@@ -70,17 +70,42 @@ Backend-ът верифицира Firebase ID token при всяка заявк
 
 За локален dev без Firebase credentials: `VITE_DEV_BYPASS_AUTH=true` в `.env` на frontend-а.
 
+## Инфраструктура (Terraform)
+
+Всички cloud ресурси се управляват от `terraform/`:
+
+| Ресурс | Описание |
+|---|---|
+| `google_artifact_registry_repository` | Docker registry за образа |
+| `google_service_account` + IAM | Cloud Run identity с достъп до Secret Manager |
+| `google_secret_manager_secret` | `GEMINI_API_KEY` и `MONGODB_URI` |
+| `google_cloud_run_v2_service` | Backend сервис |
+| `mongodbatlas_cluster` | M0 free tier, GCP europe-west1 |
+| `mongodbatlas_database_user` | App потребител с readWrite достъп |
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars   # попълни API keys
+terraform init
+terraform apply
+```
+
+> **При нов проект:** виж `terraform/IMPORT.md` за import на вече съществуващи ресурси.
+
 ## Production deployment
 
 **Frontend:** Firebase Hosting → `https://erida-tools.web.app`  
-**Backend:** Google Cloud Run (`virtual-archive`, `europe-west1`)
+**Backend:** Google Cloud Run (`virtual-archive`, `europe-west1`) — управляван от Terraform
 
 ```bash
+# Инфраструктура (първи път или при промяна на config)
+cd terraform && terraform apply
+
+# Backend образ → Cloud Run (използва текущия gcloud project)
+./deploy-backend.sh      # docker buildx (linux/amd64) + push + gcloud run deploy
+
 # Frontend → Firebase Hosting
 ./deploy-frontend.sh     # build + firebase deploy
-
-# Backend → Cloud Run
-./deploy-backend.sh      # docker buildx (linux/amd64) + push + gcloud run deploy
 ```
 
 `firebase.json` конфигурира Firebase Hosting да проксира `/api/**` заявки към Cloud Run service-а, а всичко останало — към `index.html`.
@@ -92,8 +117,8 @@ Backend-ът верифицира Firebase ID token при всяка заявк
 ### Изисквания
 - Python 3.12+
 - Node.js 20+
+- Docker (за локален MongoDB)
 - Gemini API key от [aistudio.google.com](https://aistudio.google.com)
-- MongoDB (локален инстанс или Atlas connection string)
 - Уеб камера
 
 ### Настройка
@@ -105,9 +130,12 @@ cd virtual-archive
 
 # 2. Конфигурирай
 cp .env.example .env
-# Редактирай .env и попълни GEMINI_API_KEY и MONGODB_URI
+# Редактирай .env и попълни GEMINI_API_KEY
 
-# 3. Стартирай (инсталира зависимости, build-ва React, стартира сървъра)
+# 3. Стартирай MongoDB локално
+docker run -d --name mongo-dev -p 27017:27017 mongo:7
+
+# 4. Стартирай (инсталира зависимости, build-ва React, стартира сървъра)
 ./start.sh
 ```
 
@@ -116,6 +144,9 @@ cp .env.example .env
 ### Dev режим (с hot reload)
 
 ```bash
+# MongoDB (еднократно)
+docker run -d --name mongo-dev -p 27017:27017 mongo:7
+
 # Терминал 1 — backend
 pip install -r requirements.txt
 python3 -m uvicorn backend.main:app --reload --port 8000
@@ -123,7 +154,7 @@ python3 -m uvicorn backend.main:app --reload --port 8000
 # Терминал 2 — frontend
 cd frontend
 npm install
-npm run dev  # → http://localhost:5173
+VITE_DEV_BYPASS_AUTH=true npm run dev  # → http://localhost:5173
 ```
 
 ---
@@ -178,9 +209,20 @@ virtual-archive/
 │           ├── useCamera          # MediaDevices abstraction
 │           ├── useSession         # Archive модул API state + exportPdf()
 │           └── useHistory         # История API state + restore()
+├── terraform/
+│   ├── main.tf                # Providers (Google + MongoDB Atlas)
+│   ├── apis.tf                # GCP API enablement
+│   ├── iam.tf                 # Service account + Secret Manager binding
+│   ├── registry.tf            # Artifact Registry
+│   ├── secrets.tf             # Secret Manager (GEMINI_API_KEY, MONGODB_URI)
+│   ├── cloudrun.tf            # Cloud Run service
+│   ├── atlas.tf               # MongoDB Atlas cluster + user + IP allowlist
+│   └── terraform.tfvars.example
 ├── firebase.json              # Firebase Hosting + Cloud Run rewrites
-├── .env.example               # Шаблон за конфигурация
-├── start.sh                   # Едно команда за стартиране
+├── .env.example               # Шаблон за локална конфигурация
+├── deploy-backend.sh          # Build + push + Cloud Run deploy
+├── deploy-frontend.sh         # Build + Firebase Hosting deploy
+├── start.sh                   # Едно команда за стартиране локално
 └── Dockerfile                 # Multi-stage build: React + FastAPI
 ```
 
