@@ -59,20 +59,22 @@ Firebase Authentication с Google Sign-In, ограничена до `@erida.ai`
 
 | Файл | Роля |
 |---|---|
-| `backend/main.py` | FastAPI app, endpoints, LRU session store |
-| `backend/models.py` | Pydantic модели — `DocumentAnalysis`, `FuelData` |
+| `backend/main.py` | FastAPI app, endpoints, GENERIC_QUESTIONS fallback |
+| `backend/models.py` | Pydantic модели — `DocumentAnalysis`, `DocumentField` |
 | `backend/gemini_client.py` | Google AI SDK wrapper, LRU chat session cache |
-| `backend/pdf_generator.py` | PDF генерация с fpdf2 |
-| `backend/document_registry.py` | Регистър на типове документи |
+| `backend/pdf_generator.py` | PDF генерация с fpdf2, рендерира `analysis.fields` динамично |
+| `backend/database.py` | Motor async клиент, save/get/history/delete_document/clear_history |
 | `frontend/src/firebase.ts` | Firebase инициализация + GoogleAuthProvider |
 | `frontend/src/components/AuthGuard.tsx` | @erida.ai domain guard |
 | `frontend/src/components/ModuleSelector.tsx` | Начален екран за избор на модул |
 | `frontend/src/hooks/useSession.ts` | Archive модул state + API calls |
 | `frontend/src/hooks/useExpenseSession.ts` | Expenses модул state + API calls |
+| `frontend/src/hooks/useHistory.ts` | Архив state + fetchHistory/deleteDocument/clearHistory |
 | `frontend/src/App.tsx` | Archive модул layout + phase routing |
 | `frontend/src/ExpenseTab.tsx` | Expenses модул layout |
+| `frontend/src/components/HistoryPanel.tsx` | Архив списък + търсене + изчистване |
+| `frontend/src/components/HistoryPreview.tsx` | Модален преглед + вграден чат + изтриване |
 | `frontend/src/components/Footer.tsx` | Footer с активния AI модел (от `/api/health`) |
-| `scan_counter.json` | Пореден номер на PDF архивите (auto-generated) |
 | `firebase.json` | Firebase Hosting config + Cloud Run rewrites |
 
 ## Конфигурация
@@ -80,6 +82,9 @@ Firebase Authentication с Google Sign-In, ограничена до `@erida.ai`
 `.env` файл в корена (не се commit-ва):
 ```
 GEMINI_API_KEY=...
+MONGODB_URI=mongodb://localhost:27017
+MONGODB_DB=virtual_archive
+SKIP_AUTH=true          # само за локален dev
 ```
 
 `python-dotenv` зарежда `.env` при старт на uvicorn. При липсващ ключ приложението отказва да стартира с RuntimeError.
@@ -92,28 +97,32 @@ SDK: `google-genai` (`from google import genai`). НЕ `google-generativeai` (de
 
 Gemini понякога връща markdown около JSON — `gemini_client.py` strip-ва ``` блокове и retry-ва с follow-up message при parse грешка.
 
+## Динамичен анализ
+
+Типовете документи и полетата **не са хардкодирани**. Gemini решава динамично:
+- `document_type` — свободен текст на езика на документа ("Фактура", "Договор", "Готварска рецепта"…)
+- `fields` — масив от `{label, value}` специфични за конкретния тип (4-8 полета)
+- `quick_questions` — 4 въпроса подходящи за ТОЗИ документ
+- `summary` — 1-2 изречения в информативен стил, без "Това е"
+
+`DocumentAnalysis` използва `extra="ignore"` — стари MongoDB записи с `vendor_or_parties`, `date`, `fuel_data` се парсват без грешка, непознатите полета се игнорират.
+
+При липса на `quick_questions` (стари записи) `main.py` подава `GENERIC_QUESTIONS` fallback.
+
 ## Session management
 
-`main.py` пази два LRU OrderedDict-а (max 20):
-- `_session_store` — `(DocumentAnalysis, image_bytes)` за PDF export
-- `gemini_client._sessions` — Gemini `Chat` обекти за follow-up въпроси
+`gemini_client._sessions` — LRU OrderedDict (max 20) с Gemini `Chat` обекти за follow-up въпроси. `restore_session()` пресъздава chat контекст от MongoDB (изображение + предишен анализ).
 
 ## PDF генерация
 
-`pdf_generator.generate(analysis, image_bytes) → bytes`
+`pdf_generator.generate(analysis, image_bytes, scan_number) → bytes`
 
-Шрифтове (macOS system fonts):
+Рендерира `analysis.fields` динамично — без хардкодирани типове. Шрифтове (macOS system fonts с Linux fallback):
 - Regular: `/System/Library/Fonts/Supplemental/Arial.ttf`
 - Bold: `/System/Library/Fonts/Supplemental/Arial Bold.ttf`
+- Fallback: `DejaVuSans` от fpdf2 пакета
 
-Изображението се записва временно в `tempfile` (fpdf2 изисква path), после се изтрива. Поредният номер се пази в `scan_counter.json`.
-
-## Добавяне на нов тип документ
-
-1. Добави `DocumentType` запис в `backend/document_registry.py`
-2. При нужда добави React компонент в `frontend/src/components/results/`
-
-Никаква друга логика не се променя.
+Изображението се записва временно в `tempfile` (fpdf2 изисква path), после се изтрива.
 
 ## Tailwind / PostCSS
 

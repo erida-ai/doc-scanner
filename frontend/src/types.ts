@@ -1,24 +1,15 @@
 // Типовете съответстват 1:1 на Pydantic моделите в backend/models.py
 
-export interface FuelData {
-  plate_number:    string | null;
-  fuel_type:       string | null;
-  quantity_liters: number | null;
-  price_per_liter: number | null;
-  station_name:    string | null;
-  station_address: string | null;
-  receipt_number:  string | null;
-  vat_amount:      number | null;
+export interface DocumentField {
+  label: string;
+  value: string;
 }
 
 export interface DocumentAnalysis {
-  document_type:     string;
-  vendor_or_parties: string | null;
-  date:              string | null;
-  total_amount:      string | null;
-  summary:           string | null;
-  warnings:          string | null;
-  fuel_data:         FuelData | null;
+  document_type:   string;
+  summary:         string | null;
+  fields:          DocumentField[];
+  quick_questions: string[];
 }
 
 export interface AnalyzeResponse {

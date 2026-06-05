@@ -46,6 +46,17 @@ export function useHistory() {
     }
   }, []);
 
+  const deleteDocument = useCallback(async (docId: string) => {
+    try {
+      await apiFetch(`/api/history/${docId}`, { method: "DELETE" });
+      setDocuments(prev => prev.filter(d => d.id !== docId));
+      setTotal(prev => prev - 1);
+      skipRef.current = Math.max(0, skipRef.current - 1);
+    } catch {
+      // keep existing state on error
+    }
+  }, []);
+
   const clearHistory = useCallback(async () => {
     try {
       await apiFetch("/api/history", { method: "DELETE" });
@@ -57,5 +68,5 @@ export function useHistory() {
     }
   }, []);
 
-  return { documents, total, loading, fetchHistory, restoreDocument, clearHistory };
+  return { documents, total, loading, fetchHistory, restoreDocument, deleteDocument, clearHistory };
 }

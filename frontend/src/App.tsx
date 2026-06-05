@@ -19,7 +19,7 @@ export default function App() {
     analyze, ask, reset,
   } = useSession();
 
-  const { documents, total, loading: histLoading, fetchHistory, clearHistory } = useHistory();
+  const { documents, total, loading: histLoading, fetchHistory, deleteDocument, clearHistory } = useHistory();
 
   const isScanning = state.phase === "scanning";
   const hasResult  = state.phase === "result";
@@ -59,7 +59,7 @@ export default function App() {
                 : "border-brand-border text-gray-400 hover:text-white hover:border-gray-500"
             }`}
           >
-            История
+            Архив
           </button>
 
           <div className="w-px h-5 bg-brand-border mx-1" />
@@ -127,6 +127,7 @@ export default function App() {
             loading={histLoading}
             onLoadMore={(q) => fetchHistory(false, q)}
             onClearHistory={clearHistory}
+            onDeleteDocument={deleteDocument}
             onSearch={(q) => fetchHistory(true, q)}
           />
         )}

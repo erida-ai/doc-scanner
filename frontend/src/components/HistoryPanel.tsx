@@ -4,19 +4,7 @@ import { apiFetch } from "../api";
 import { HistoryPreview } from "./HistoryPreview";
 import type { ArchivedDocument } from "../types";
 
-const TYPE_LABELS: Record<string, string> = {
-  contract:     "Договор",
-  invoice:      "Фактура",
-  fuel_receipt: "Гориво",
-  generic:      "Касова бележка",
-};
-
-const TYPE_COLORS: Record<string, string> = {
-  contract:     "bg-blue-500/15 text-blue-300 border-blue-500/30",
-  invoice:      "bg-violet-500/15 text-violet-300 border-violet-500/30",
-  fuel_receipt: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  generic:      "bg-gray-500/15 text-gray-400 border-gray-500/30",
-};
+const TYPE_COLOR = "bg-gray-500/15 text-gray-300 border-gray-500/30";
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString("bg-BG", {
@@ -26,15 +14,16 @@ function formatDate(iso: string): string {
 }
 
 interface Props {
-  documents:      ArchivedDocument[];
-  total:          number;
-  loading:        boolean;
-  onLoadMore:     (q: string) => void;
-  onClearHistory: () => void;
-  onSearch:       (q: string) => void;
+  documents:        ArchivedDocument[];
+  total:            number;
+  loading:          boolean;
+  onLoadMore:       (q: string) => void;
+  onClearHistory:   () => void;
+  onDeleteDocument: (docId: string) => void;
+  onSearch:         (q: string) => void;
 }
 
-export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHistory, onSearch }: Props) {
+export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHistory, onDeleteDocument, onSearch }: Props) {
   const [previewDoc,     setPreviewDoc]     = useState<ArchivedDocument | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [confirmClear,   setConfirmClear]   = useState(false);
@@ -136,7 +125,7 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHis
                 className="px-3 py-1 rounded-lg text-xs border border-brand-border text-gray-500
                            hover:border-red-500/40 hover:text-red-400 transition-colors"
               >
-                Изчисти историята
+                Изчисти архива
               </button>
             )}
           </div>
@@ -166,55 +155,40 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHis
           )}
 
           <div className="flex flex-col gap-3">
-            {documents.map((doc, i) => {
-              const typeKey   = doc.analysis.document_type || "generic";
-              const typeLabel = TYPE_LABELS[typeKey] ?? typeKey;
-              const typeColor = TYPE_COLORS[typeKey] ?? TYPE_COLORS.generic;
-
-              return (
-                <motion.button
-                  key={doc.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.03 }}
-                  onClick={() => handleItemClick(doc.id)}
-                  disabled={loadingPreview}
-                  className="w-full text-left rounded-xl border border-brand-border bg-brand-panel
-                             px-5 py-4 hover:border-brand-green/40 hover:bg-brand-green/5
-                             transition-all duration-150 group disabled:opacity-50"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-md border ${typeColor}`}>
-                        {typeLabel}
+            {documents.map((doc, i) => (
+              <motion.button
+                key={doc.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03 }}
+                onClick={() => handleItemClick(doc.id)}
+                disabled={loadingPreview}
+                className="w-full text-left rounded-xl border border-brand-border bg-brand-panel
+                           px-5 py-4 hover:border-brand-green/40 hover:bg-brand-green/5
+                           transition-all duration-150 group disabled:opacity-50"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-md border ${TYPE_COLOR}`}>
+                      {doc.analysis.document_type || "Документ"}
+                    </span>
+                    {doc.analysis.summary && (
+                      <span className="text-gray-400 text-sm truncate group-hover:text-gray-300 transition-colors">
+                        {doc.analysis.summary}
                       </span>
-                      <span className="text-white text-sm truncate group-hover:text-brand-green transition-colors">
-                        {doc.analysis.vendor_or_parties || "—"}
-                      </span>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-gray-500 text-xs font-mono">
+                      #{String(doc.scan_number).padStart(4, "0")}
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-gray-500 text-xs font-mono">
-                        #{String(doc.scan_number).padStart(4, "0")}
-                      </div>
-                      <div className="text-gray-600 text-xs mt-0.5">
-                        {formatDate(doc.analyzed_at)}
-                      </div>
+                    <div className="text-gray-600 text-xs mt-0.5">
+                      {formatDate(doc.analyzed_at)}
                     </div>
                   </div>
-
-                  {(doc.analysis.date || doc.analysis.total_amount) && (
-                    <div className="flex gap-4 mt-2 pl-1">
-                      {doc.analysis.date && (
-                        <span className="text-gray-600 text-xs">Дата: {doc.analysis.date}</span>
-                      )}
-                      {doc.analysis.total_amount && (
-                        <span className="text-gray-600 text-xs">Стойност: {doc.analysis.total_amount}</span>
-                      )}
-                    </div>
-                  )}
-                </motion.button>
-              );
-            })}
+                </div>
+              </motion.button>
+            ))}
           </div>
 
           {hasMore && (
@@ -236,6 +210,10 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHis
         <HistoryPreview
           doc={previewDoc}
           onClose={() => setPreviewDoc(null)}
+          onDelete={async (docId) => {
+            await onDeleteDocument(docId);
+            setPreviewDoc(null);
+          }}
         />
       )}
     </>

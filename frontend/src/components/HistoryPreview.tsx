@@ -3,20 +3,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { apiFetch } from "../api";
 import type { ArchivedDocument, ChatMessage } from "../types";
 
-const TYPE_LABELS: Record<string, string> = {
-  contract:     "Договор",
-  invoice:      "Фактура",
-  fuel_receipt: "Бележка за гориво",
-  generic:      "Касова бележка",
-};
-
-const TYPE_COLORS: Record<string, string> = {
-  contract:     "bg-blue-500/15 text-blue-300 border-blue-500/30",
-  invoice:      "bg-violet-500/15 text-violet-300 border-violet-500/30",
-  fuel_receipt: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  generic:      "bg-gray-500/15 text-gray-400 border-gray-500/30",
-};
-
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("bg-BG", {
     day: "2-digit", month: "2-digit", year: "numeric",
@@ -25,16 +11,16 @@ function formatDate(iso: string) {
 }
 
 interface Props {
-  doc:     ArchivedDocument;
-  onClose: () => void;
+  doc:      ArchivedDocument;
+  onClose:  () => void;
+  onDelete: (docId: string) => Promise<void>;
 }
 
-export function HistoryPreview({ doc, onClose }: Props) {
+export function HistoryPreview({ doc, onClose, onDelete }: Props) {
   const { analysis } = doc;
-  const typeKey   = analysis.document_type || "generic";
-  const typeLabel = TYPE_LABELS[typeKey] ?? typeKey;
-  const typeColor = TYPE_COLORS[typeKey] ?? TYPE_COLORS.generic;
 
+  const [confirmDelete,  setConfirmDelete]  = useState(false);
+  const [deleting,       setDeleting]       = useState(false);
   const [chatOpen,       setChatOpen]       = useState(false);
   const [restoring,      setRestoring]      = useState(false);
   const [quickQuestions, setQuickQuestions] = useState<string[]>([]);
@@ -99,8 +85,9 @@ export function HistoryPreview({ doc, onClose }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-brand-border shrink-0">
           <div className="flex items-center gap-3">
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-md border ${typeColor}`}>
-              {typeLabel}
+            <span className="text-xs font-medium px-2 py-0.5 rounded-md border
+                             bg-gray-500/15 text-gray-300 border-gray-500/30">
+              {analysis.document_type || "Документ"}
             </span>
             <span className="text-gray-500 text-xs font-mono">
               #{String(doc.scan_number).padStart(4, "0")}
@@ -138,46 +125,17 @@ export function HistoryPreview({ doc, onClose }: Props) {
 
               {/* Details */}
               <div className="p-5 flex flex-col gap-3">
-                {analysis.vendor_or_parties && (
-                  <div>
-                    <p className="text-gray-500 text-xs uppercase tracking-wider mb-0.5">Страни / Издател</p>
-                    <p className="text-white text-sm">{analysis.vendor_or_parties}</p>
+                {analysis.fields.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    {analysis.fields.map(field => (
+                      <div key={field.label}>
+                        <p className="text-gray-500 text-xs uppercase tracking-wider mb-0.5">{field.label}</p>
+                        <p className="text-white text-sm">{field.value}</p>
+                      </div>
+                    ))}
                   </div>
                 )}
-                <div className="flex gap-5">
-                  {analysis.date && (
-                    <div>
-                      <p className="text-gray-500 text-xs uppercase tracking-wider mb-0.5">Дата</p>
-                      <p className="text-white text-sm">{analysis.date}</p>
-                    </div>
-                  )}
-                  {analysis.total_amount && (
-                    <div>
-                      <p className="text-gray-500 text-xs uppercase tracking-wider mb-0.5">Стойност</p>
-                      <p className="text-white text-sm">{analysis.total_amount}</p>
-                    </div>
-                  )}
-                </div>
-                {analysis.fuel_data && (
-                  <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 grid grid-cols-2 gap-x-3 gap-y-1">
-                    {analysis.fuel_data.plate_number && (
-                      <div><span className="text-gray-500 text-xs">Рег. №: </span>
-                        <span className="text-amber-300 text-xs font-mono">{analysis.fuel_data.plate_number}</span></div>
-                    )}
-                    {analysis.fuel_data.fuel_type && (
-                      <div><span className="text-gray-500 text-xs">Гориво: </span>
-                        <span className="text-amber-300 text-xs">{analysis.fuel_data.fuel_type}</span></div>
-                    )}
-                    {analysis.fuel_data.quantity_liters != null && (
-                      <div><span className="text-gray-500 text-xs">Литри: </span>
-                        <span className="text-amber-300 text-xs">{analysis.fuel_data.quantity_liters} л</span></div>
-                    )}
-                    {analysis.fuel_data.price_per_liter != null && (
-                      <div><span className="text-gray-500 text-xs">Цена/л: </span>
-                        <span className="text-amber-300 text-xs">{analysis.fuel_data.price_per_liter} лв</span></div>
-                    )}
-                  </div>
-                )}
+
                 {!chatOpen && analysis.summary && (
                   <div>
                     <p className="text-gray-500 text-xs uppercase tracking-wider mb-0.5">Резюме</p>
@@ -275,25 +233,61 @@ export function HistoryPreview({ doc, onClose }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-brand-border shrink-0">
-          <button
-            onClick={handleExportPdf}
-            className="px-4 py-2 rounded-lg text-sm border border-brand-border text-gray-400
-                       hover:border-gray-500 hover:text-white transition-colors"
-          >
-            Изтегли PDF
-          </button>
-          {!chatOpen && (
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-brand-border shrink-0">
+          {/* Delete — left side */}
+          {confirmDelete ? (
+            <div className="flex items-center gap-2">
+              <span className="text-gray-400 text-xs">Сигурен ли си? Документът ще бъде изтрит.</span>
+              <button
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  await onDelete(doc.id);
+                }}
+                className="px-3 py-1 rounded-lg text-xs border border-red-500/50 text-red-400
+                           hover:bg-red-500/10 disabled:opacity-50 transition-colors"
+              >
+                {deleting ? "Изтриване..." : "Изтрий"}
+              </button>
+              <button
+                onClick={() => setConfirmDelete(false)}
+                className="px-3 py-1 rounded-lg text-xs border border-brand-border text-gray-500
+                           hover:text-white transition-colors"
+              >
+                Отказ
+              </button>
+            </div>
+          ) : (
             <button
-              onClick={handleOpenChat}
-              disabled={restoring}
-              className="px-4 py-2 rounded-lg text-sm font-medium
-                         bg-brand-green/20 border border-brand-green/40 text-brand-green
-                         hover:bg-brand-green/30 disabled:opacity-50 transition-colors"
+              onClick={() => setConfirmDelete(true)}
+              className="px-3 py-1 rounded-lg text-xs border border-brand-border text-gray-500
+                         hover:border-red-500/40 hover:text-red-400 transition-colors"
             >
-              {restoring ? "Зареждане..." : "Отвори в архивара"}
+              Премахни от архива
             </button>
           )}
+
+          {/* Actions — right side */}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleExportPdf}
+              className="px-4 py-2 rounded-lg text-sm border border-brand-border text-gray-400
+                         hover:border-gray-500 hover:text-white transition-colors"
+            >
+              Изтегли PDF
+            </button>
+            {!chatOpen && (
+              <button
+                onClick={handleOpenChat}
+                disabled={restoring}
+                className="px-4 py-2 rounded-lg text-sm font-medium
+                           bg-brand-green/20 border border-brand-green/40 text-brand-green
+                           hover:bg-brand-green/30 disabled:opacity-50 transition-colors"
+              >
+                {restoring ? "Зареждане..." : "Отвори в архивара"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -63,8 +63,10 @@ async def get_history(user_id: str, limit: int = 20, skip: int = 0, q: str = "")
         pattern = {"$regex": q, "$options": "i"}
         query["$or"] = [
             {"analysis.summary": pattern},
+            {"analysis.document_type": pattern},
+            {"analysis.fields.value": pattern},
+            # backward compat with old records
             {"analysis.vendor_or_parties": pattern},
-            {"analysis.warnings": pattern},
         ]
     total  = await col.count_documents(query)
     cursor = col.find(query, {"image_b64": 0}).sort("analyzed_at", -1).skip(skip).limit(limit)
@@ -74,6 +76,11 @@ async def get_history(user_id: str, limit: int = 20, skip: int = 0, q: str = "")
 async def get_document(doc_id: str) -> dict | None:
     doc = await _docs().find_one({"_id": doc_id})
     return _to_dict(doc) if doc else None
+
+
+async def delete_document(doc_id: str, user_id: str) -> bool:
+    result = await _docs().delete_one({"_id": doc_id, "user_id": user_id})
+    return result.deleted_count == 1
 
 
 async def clear_history(user_id: str) -> int:

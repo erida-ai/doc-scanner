@@ -3,34 +3,7 @@ import type { DocumentAnalysis } from "../../types";
 
 interface Props { analysis: DocumentAnalysis }
 
-const TYPE_ICONS: Record<string, string> = {
-  contract: "📄",
-  invoice:  "🧾",
-  generic:  "📋",
-};
-
-const TYPE_LABELS: Record<string, string> = {
-  contract: "Договор",
-  invoice:  "Фактура",
-  generic:  "Документ",
-};
-
-interface RowProps { label: string; value: string | null | undefined }
-
-function Row({ label, value }: RowProps) {
-  if (!value) return null;
-  return (
-    <div className="flex flex-col gap-1 py-3 border-b border-brand-border last:border-0">
-      <span className="text-xs text-gray-400 uppercase tracking-wider">{label}</span>
-      <span className="text-white font-medium">{value}</span>
-    </div>
-  );
-}
-
 export function StandardResult({ analysis }: Props) {
-  const icon  = TYPE_ICONS[analysis.document_type]  ?? "📋";
-  const label = TYPE_LABELS[analysis.document_type] ?? analysis.document_type;
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -39,22 +12,27 @@ export function StandardResult({ analysis }: Props) {
       className="flex flex-col gap-4"
     >
       <div className="flex items-center gap-2">
-        <span className="text-2xl">{icon}</span>
-        <h3 className="text-xl font-bold text-white">{label}</h3>
+        <span className="text-2xl">📋</span>
+        <h3 className="text-xl font-bold text-white">{analysis.document_type}</h3>
       </div>
 
-      <div className="bg-brand-panel rounded-xl border border-brand-border divide-y divide-brand-border px-4">
-        <Row label="Страни / Организации" value={analysis.vendor_or_parties} />
-        <Row label="Дата"                 value={analysis.date} />
-        <Row label="Стойност"             value={analysis.total_amount} />
-      </div>
+      {analysis.fields.length > 0 && (
+        <div className="bg-brand-panel rounded-xl border border-brand-border divide-y divide-brand-border px-4">
+          {analysis.fields.map(field => (
+            <div key={field.label} className="flex flex-col gap-1 py-3">
+              <span className="text-xs text-gray-400 uppercase tracking-wider">{field.label}</span>
+              <span className="text-white font-medium">{field.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
-      {/* Резюме */}
-      <div className="bg-blue-950/40 border border-blue-500/20 rounded-xl p-4 text-sm text-blue-100 leading-relaxed">
-        <p className="text-xs text-blue-400 uppercase tracking-wider mb-2">Резюме</p>
-        {analysis.summary}
-      </div>
-
+      {analysis.summary && (
+        <div className="bg-blue-950/40 border border-blue-500/20 rounded-xl p-4 text-sm text-blue-100 leading-relaxed">
+          <p className="text-xs text-blue-400 uppercase tracking-wider mb-2">Резюме</p>
+          {analysis.summary}
+        </div>
+      )}
     </motion.div>
   );
 }

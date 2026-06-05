@@ -15,7 +15,6 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from backend import auth as auth_module, database, gemini_client, pdf_generator
-from backend.document_registry import REGISTRY, BY_ID
 from backend.models import DocumentAnalysis
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
@@ -23,6 +22,13 @@ MONGODB_URI    = os.environ.get("MONGODB_URI", "mongodb://localhost:27017")
 MONGODB_DB     = os.environ.get("MONGODB_DB", "virtual_archive")
 COUNTER_FILE   = Path("scan_counter.json")
 FRONTEND_DIST  = Path(__file__).parent.parent / "frontend" / "dist"
+
+GENERIC_QUESTIONS = [
+    "Какво е основното съдържание на документа?",
+    "Какви действия трябва да предприема?",
+    "Какви са важните дати и срокове?",
+    "Има ли правни или финансови задължения?",
+]
 
 
 @asynccontextmanager
@@ -68,13 +74,7 @@ async def current_user(authorization: str | None = Header(default=None)) -> str:
 
 @app.get("/api/health")
 def health():
-    return {
-        "model": gemini_client.MODEL,
-        "document_types": [
-            {"type_id": dt.type_id, "display_name": dt.display_name_bg, "questions": dt.quick_questions}
-            for dt in REGISTRY
-        ],
-    }
+    return {"model": gemini_client.MODEL}
 
 
 @app.post("/api/analyze")
@@ -97,13 +97,10 @@ async def analyze(
     scan_number = await database.next_scan_number()
     await database.save_document(session_id, user_id, analysis.model_dump(), image_bytes, scan_number)
 
-    matched   = BY_ID.get(analysis.document_type)
-    questions = matched.quick_questions if matched else REGISTRY[-1].quick_questions
-
     return {
         "session_id":      session_id,
         "analysis":        analysis.model_dump(),
-        "quick_questions": questions,
+        "quick_questions": analysis.quick_questions or GENERIC_QUESTIONS,
         "scan_number":     scan_number,
     }
 
@@ -180,6 +177,18 @@ async def get_history_document(
     return doc
 
 
+@app.delete("/api/history/{doc_id}")
+async def delete_document(
+    doc_id: str,
+    authorization: str | None = Header(default=None),
+):
+    user_id = await current_user(authorization)
+    deleted = await database.delete_document(doc_id, user_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Документът не е намерен.")
+    return {"deleted": True}
+
+
 @app.delete("/api/history")
 async def delete_history(
     authorization: str | None = Header(default=None),
@@ -207,8 +216,7 @@ async def restore_document(
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"Gemini грешка: {e}")
 
-    matched   = BY_ID.get(doc["analysis"].get("document_type", ""))
-    questions = matched.quick_questions if matched else REGISTRY[-1].quick_questions
+    questions = doc["analysis"].get("quick_questions") or GENERIC_QUESTIONS
 
     return {
         "session_id":      doc_id,

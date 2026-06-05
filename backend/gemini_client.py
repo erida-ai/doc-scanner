@@ -4,7 +4,7 @@ from collections import OrderedDict
 from google import genai
 from google.genai import types
 
-from backend.models import DocumentAnalysis, FuelData
+from backend.models import DocumentAnalysis
 
 MODEL = "gemini-3.1-flash-lite"
 
@@ -15,39 +15,30 @@ MAX_SESSIONS = 20
 BASE_PROMPT = """
 Анализирай изображението на документа. Върни САМО валиден JSON без markdown блокове.
 
-Използвай следния формат:
-{{
-  "document_type": "вж. правила по-долу",
-  "vendor_or_parties": "Имена на фирмата/страните или null",
-  "date": "Дата и час на издаване или null",
-  "total_amount": "Обща стойност с валута или null",
-  "summary": "Кратко резюме в 2 изречения",
-  "raw_text": "Пълният разпознат текст от документа",
-  "fuel_data": null
-}}
+{
+  "document_type": "кратко описание на типа на документа на български",
+  "summary": "2-3 изречения резюме на съдържанието",
+  "fields": [
+    {"label": "Наименование на полето", "value": "Стойност"}
+  ],
+  "quick_questions": [
+    "Въпрос 1?",
+    "Въпрос 2?",
+    "Въпрос 3?",
+    "Въпрос 4?"
+  ]
+}
 
-Правила за document_type:
-- "contract"     — договор, споразумение, анекс
-- "invoice"      — фактура (данъчна или проформа), без гориво
-- "fuel_receipt" — касова бележка или фактура за гориво/Adblue
-- За всичко останало — кратко описание на типа на български език (напр.
-  "Готварска рецепта", "Медицинско направление", "Диплома", "Писмо", "Снимка" и т.н.)
-
-{extra_prompt}
-
-АКО document_type е "fuel_receipt", замени "fuel_data": null с:
-{{
-  "plate_number": "Рег. № на МПС или null",
-  "fuel_type": "Дизел / Бензин А95 / Бензин А98 / LPG / Adblue",
-  "quantity_liters": 47.53,
-  "price_per_liter": 2.89,
-  "station_name": "Наименование и верига",
-  "station_address": "Адрес на обекта",
-  "receipt_number": "Номер на бона",
-  "vat_amount": 22.90
-}}
-
-Езикът на полетата следва езика на документа. Липсващите стойности → null.
+Правила:
+- document_type: кратък тип на документа на езика на документа (напр. "Фактура", "Договор", "Готварска рецепта", "Диплома", "Касова бележка", "Медицинско направление")
+- summary: задължително, 1-2 кратки изречения на езика на документа в информативен стил; не започвай с „Това е"; директно посочи типа и съдържанието (пр. „Касова бележка от Shell за 45 л дизел на стойност 130 лв.")
+- fields: 4-8 ключови полета специфични за конкретния тип документ, например:
+    Фактура       → Издател, Получател, Фактурен №, Дата, Стойност без ДДС, ДДС, Краен срок
+    Договор       → Страни, Предмет, Срок, Стойност, Дата на подписване
+    Горивна бележка → Рег. №, Вид гориво, Количество, Цена/л, Обща сума, Бензиностанция
+    Рецепта       → Продукти, Порции, Време за приготвяне, Калории
+    Пропускай полета с неизвестна или липсваща стойност
+- quick_questions: точно 4 въпроса подходящи за чат с AI относно ТОЗИ конкретен документ
 """
 
 
@@ -70,15 +61,12 @@ def _parse_response(text: str) -> DocumentAnalysis:
             text = text[4:]
         text = text.strip()
     data = json.loads(text)
-    fuel_raw = data.pop("fuel_data", None)
     data.pop("raw_text", None)
-    fuel = FuelData(**fuel_raw) if fuel_raw else None
-    return DocumentAnalysis(**data, fuel_data=fuel)
+    return DocumentAnalysis(**data)
 
 
 def analyze_document(image_bytes: bytes, session_id: str) -> DocumentAnalysis:
     assert _client, "gemini_client.init() не е извикан"
-    prompt = BASE_PROMPT.format(extra_prompt="")
 
     chat = _client.chats.create(model=MODEL)
     _store(session_id, chat)
@@ -86,7 +74,7 @@ def analyze_document(image_bytes: bytes, session_id: str) -> DocumentAnalysis:
     response = chat.send_message(
         message=[
             types.Part.from_bytes(data=image_bytes, mime_type="image/jpeg"),
-            prompt,
+            BASE_PROMPT,
         ]
     )
 

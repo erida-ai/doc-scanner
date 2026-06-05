@@ -1,23 +1,16 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 
 
-class FuelData(BaseModel):
-    plate_number:    Optional[str]   = None
-    fuel_type:       Optional[str]   = None
-    quantity_liters: Optional[float] = None
-    price_per_liter: Optional[float] = None
-    station_name:    Optional[str]   = None
-    station_address: Optional[str]   = None
-    receipt_number:  Optional[str]   = None
-    vat_amount:      Optional[float] = None
+class DocumentField(BaseModel):
+    label: str
+    value: str
 
 
 class DocumentAnalysis(BaseModel):
-    document_type:     str            = "Документ"
-    vendor_or_parties: Optional[str] = None
-    date:              Optional[str] = None
-    total_amount:      Optional[str] = None
-    summary:           Optional[str] = None
-    warnings:          Optional[str] = None
-    fuel_data:         Optional[FuelData] = None
+    model_config = ConfigDict(extra="ignore")
+
+    document_type:   str                 = "Документ"
+    summary:         Optional[str]       = None
+    fields:          list[DocumentField] = []
+    quick_questions: list[str]           = []
