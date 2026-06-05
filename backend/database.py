@@ -71,6 +71,11 @@ async def get_document(doc_id: str) -> dict | None:
     return _to_dict(doc) if doc else None
 
 
+async def clear_history(user_id: str) -> int:
+    result = await _docs().delete_many({"user_id": user_id})
+    return result.deleted_count
+
+
 def _to_dict(doc: dict | None) -> dict | None:
     if doc is None:
         return None

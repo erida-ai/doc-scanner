@@ -20,7 +20,7 @@ export default function App() {
     analyze, ask, exportPdf, reset, restoreSession,
   } = useSession();
 
-  const { documents, total, loading: histLoading, fetchHistory, restoreDocument } = useHistory();
+  const { documents, total, loading: histLoading, fetchHistory, restoreDocument, clearHistory } = useHistory();
 
   const isScanning = state.phase === "scanning";
   const hasResult  = state.phase === "result";
@@ -30,7 +30,7 @@ export default function App() {
     if (v === "history") fetchHistory(true);
   };
 
-  const handleHistorySelect = async (docId: string) => {
+  const handleHistoryRestore = async (docId: string) => {
     setRestoring(true);
     const data = await restoreDocument(docId);
     setRestoring(false);
@@ -38,6 +38,10 @@ export default function App() {
       restoreSession(data.sessionId, data.analysis, data.quickQuestions);
       setView("scan");
     }
+  };
+
+  const handleClearHistory = async () => {
+    await clearHistory();
   };
 
   return (
@@ -153,7 +157,8 @@ export default function App() {
             total={total}
             loading={histLoading || restoring}
             onLoadMore={() => fetchHistory(false)}
-            onSelect={handleHistorySelect}
+            onRestore={handleHistoryRestore}
+            onClearHistory={handleClearHistory}
           />
         )}
       </main>

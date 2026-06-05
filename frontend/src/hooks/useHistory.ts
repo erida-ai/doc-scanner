@@ -45,5 +45,16 @@ export function useHistory() {
     }
   }, []);
 
-  return { documents, total, loading, fetchHistory, restoreDocument };
+  const clearHistory = useCallback(async () => {
+    try {
+      await apiFetch("/api/history", { method: "DELETE" });
+      setDocuments([]);
+      setTotal(0);
+      skipRef.current = 0;
+    } catch {
+      // keep existing state on error
+    }
+  }, []);
+
+  return { documents, total, loading, fetchHistory, restoreDocument, clearHistory };
 }

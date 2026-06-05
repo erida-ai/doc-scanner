@@ -167,6 +167,27 @@ async def get_history(
     return {"documents": docs, "total": total}
 
 
+@app.get("/api/history/{doc_id}")
+async def get_history_document(
+    doc_id: str,
+    authorization: str | None = Header(default=None),
+):
+    user_id = await current_user(authorization)
+    doc = await database.get_document(doc_id)
+    if not doc or doc["user_id"] != user_id:
+        raise HTTPException(status_code=404, detail="Документът не е намерен.")
+    return doc
+
+
+@app.delete("/api/history")
+async def delete_history(
+    authorization: str | None = Header(default=None),
+):
+    user_id = await current_user(authorization)
+    deleted = await database.clear_history(user_id)
+    return {"deleted": deleted}
+
+
 @app.post("/api/history/{doc_id}/restore")
 async def restore_document(
     doc_id: str,

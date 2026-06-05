@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
+import { apiFetch } from "../api";
+import { HistoryPreview } from "./HistoryPreview";
 import type { ArchivedDocument } from "../types";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -23,14 +26,34 @@ function formatDate(iso: string): string {
 }
 
 interface Props {
-  documents:  ArchivedDocument[];
-  total:      number;
-  loading:    boolean;
-  onLoadMore: () => void;
-  onSelect:   (docId: string) => void;
+  documents:      ArchivedDocument[];
+  total:          number;
+  loading:        boolean;
+  onLoadMore:     () => void;
+  onRestore:      (docId: string) => void;
+  onClearHistory: () => void;
 }
 
-export function HistoryPanel({ documents, total, loading, onLoadMore, onSelect }: Props) {
+export function HistoryPanel({ documents, total, loading, onLoadMore, onRestore, onClearHistory }: Props) {
+  const [previewDoc,     setPreviewDoc]     = useState<ArchivedDocument | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [confirmClear,   setConfirmClear]   = useState(false);
+
+  const handleItemClick = async (docId: string) => {
+    setLoadingPreview(true);
+    try {
+      const res = await apiFetch(`/api/history/${docId}`);
+      if (res.ok) setPreviewDoc(await res.json());
+    } finally {
+      setLoadingPreview(false);
+    }
+  };
+
+  const handleClearConfirmed = () => {
+    setConfirmClear(false);
+    onClearHistory();
+  };
+
   if (loading && documents.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center text-gray-600 text-sm">
@@ -57,74 +80,118 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onSelect }
   const hasMore = documents.length < total;
 
   return (
-    <div className="flex-1 overflow-y-auto p-6">
-      <div className="max-w-3xl mx-auto">
-        <p className="text-gray-600 text-xs mb-4">{total} документа в архива</p>
+    <>
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="max-w-3xl mx-auto">
 
-        <div className="flex flex-col gap-3">
-          {documents.map((doc, i) => {
-            const typeKey   = doc.analysis.document_type || "generic";
-            const typeLabel = TYPE_LABELS[typeKey] ?? typeKey;
-            const typeColor = TYPE_COLORS[typeKey] ?? TYPE_COLORS.generic;
+          {/* Toolbar */}
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-gray-600 text-xs">{total} документа в архива</p>
 
-            return (
-              <motion.button
-                key={doc.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03 }}
-                onClick={() => onSelect(doc.id)}
-                className="w-full text-left rounded-xl border border-brand-border bg-brand-panel
-                           px-5 py-4 hover:border-brand-green/40 hover:bg-brand-green/5
-                           transition-all duration-150 group"
+            {confirmClear ? (
+              <div className="flex items-center gap-2">
+                <span className="text-gray-400 text-xs">Сигурен ли си? Всички записи ще бъдат изтрити.</span>
+                <button
+                  onClick={handleClearConfirmed}
+                  className="px-3 py-1 rounded-lg text-xs border border-red-500/50 text-red-400
+                             hover:bg-red-500/10 transition-colors"
+                >
+                  Изтрий
+                </button>
+                <button
+                  onClick={() => setConfirmClear(false)}
+                  className="px-3 py-1 rounded-lg text-xs border border-brand-border text-gray-500
+                             hover:text-white transition-colors"
+                >
+                  Отказ
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmClear(true)}
+                className="px-3 py-1 rounded-lg text-xs border border-brand-border text-gray-500
+                           hover:border-red-500/40 hover:text-red-400 transition-colors"
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-md border ${typeColor}`}>
-                      {typeLabel}
-                    </span>
-                    <span className="text-white text-sm truncate group-hover:text-brand-green transition-colors">
-                      {doc.analysis.vendor_or_parties || "—"}
-                    </span>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-gray-500 text-xs font-mono">
-                      #{String(doc.scan_number).padStart(4, "0")}
-                    </div>
-                    <div className="text-gray-600 text-xs mt-0.5">
-                      {formatDate(doc.analyzed_at)}
-                    </div>
-                  </div>
-                </div>
-
-                {(doc.analysis.date || doc.analysis.total_amount) && (
-                  <div className="flex gap-4 mt-2 pl-1">
-                    {doc.analysis.date && (
-                      <span className="text-gray-600 text-xs">Дата: {doc.analysis.date}</span>
-                    )}
-                    {doc.analysis.total_amount && (
-                      <span className="text-gray-600 text-xs">Стойност: {doc.analysis.total_amount}</span>
-                    )}
-                  </div>
-                )}
-              </motion.button>
-            );
-          })}
-        </div>
-
-        {hasMore && (
-          <div className="mt-6 flex justify-center">
-            <button
-              onClick={onLoadMore}
-              disabled={loading}
-              className="px-6 py-2 rounded-lg border border-brand-border text-gray-400 text-sm
-                         hover:border-gray-500 hover:text-white transition-colors disabled:opacity-50"
-            >
-              {loading ? "Зареждане..." : `Зареди още (${total - documents.length} останали)`}
-            </button>
+                Изчисти историята
+              </button>
+            )}
           </div>
-        )}
+
+          {/* List */}
+          <div className="flex flex-col gap-3">
+            {documents.map((doc, i) => {
+              const typeKey   = doc.analysis.document_type || "generic";
+              const typeLabel = TYPE_LABELS[typeKey] ?? typeKey;
+              const typeColor = TYPE_COLORS[typeKey] ?? TYPE_COLORS.generic;
+
+              return (
+                <motion.button
+                  key={doc.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.03 }}
+                  onClick={() => handleItemClick(doc.id)}
+                  disabled={loadingPreview}
+                  className="w-full text-left rounded-xl border border-brand-border bg-brand-panel
+                             px-5 py-4 hover:border-brand-green/40 hover:bg-brand-green/5
+                             transition-all duration-150 group disabled:opacity-50"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-md border ${typeColor}`}>
+                        {typeLabel}
+                      </span>
+                      <span className="text-white text-sm truncate group-hover:text-brand-green transition-colors">
+                        {doc.analysis.vendor_or_parties || "—"}
+                      </span>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-gray-500 text-xs font-mono">
+                        #{String(doc.scan_number).padStart(4, "0")}
+                      </div>
+                      <div className="text-gray-600 text-xs mt-0.5">
+                        {formatDate(doc.analyzed_at)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(doc.analysis.date || doc.analysis.total_amount) && (
+                    <div className="flex gap-4 mt-2 pl-1">
+                      {doc.analysis.date && (
+                        <span className="text-gray-600 text-xs">Дата: {doc.analysis.date}</span>
+                      )}
+                      {doc.analysis.total_amount && (
+                        <span className="text-gray-600 text-xs">Стойност: {doc.analysis.total_amount}</span>
+                      )}
+                    </div>
+                  )}
+                </motion.button>
+              );
+            })}
+          </div>
+
+          {hasMore && (
+            <div className="mt-6 flex justify-center">
+              <button
+                onClick={onLoadMore}
+                disabled={loading}
+                className="px-6 py-2 rounded-lg border border-brand-border text-gray-400 text-sm
+                           hover:border-gray-500 hover:text-white transition-colors disabled:opacity-50"
+              >
+                {loading ? "Зареждане..." : `Зареди още (${total - documents.length} останали)`}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {previewDoc && (
+        <HistoryPreview
+          doc={previewDoc}
+          onClose={() => setPreviewDoc(null)}
+          onRestore={() => { setPreviewDoc(null); onRestore(previewDoc.id); }}
+        />
+      )}
+    </>
   );
 }
