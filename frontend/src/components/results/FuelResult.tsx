@@ -56,11 +56,6 @@ export function FuelResult({ analysis }: Props) {
         <Row label="Дата"          value={analysis.date} />
       </div>
 
-      {analysis.warnings && analysis.warnings.toLowerCase() !== "няма" && (
-        <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3 text-yellow-300 text-sm">
-          ⚠ {analysis.warnings}
-        </div>
-      )}
     </motion.div>
   );
 }

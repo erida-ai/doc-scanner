@@ -55,13 +55,6 @@ export function StandardResult({ analysis }: Props) {
         {analysis.summary}
       </div>
 
-      {/* Предупреждения */}
-      {analysis.warnings && analysis.warnings.toLowerCase() !== "няма" && (
-        <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4 text-yellow-300 text-sm leading-relaxed">
-          <p className="font-semibold mb-1">⚠ Внимание</p>
-          {analysis.warnings}
-        </div>
-      )}
     </motion.div>
   );
 }

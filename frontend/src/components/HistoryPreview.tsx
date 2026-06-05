@@ -178,12 +178,6 @@ export function HistoryPreview({ doc, onClose }: Props) {
                     )}
                   </div>
                 )}
-                {analysis.warnings && (
-                  <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-3">
-                    <p className="text-gray-500 text-xs uppercase tracking-wider mb-0.5">Предупреждения</p>
-                    <p className="text-orange-300 text-sm">{analysis.warnings}</p>
-                  </div>
-                )}
                 {!chatOpen && analysis.summary && (
                   <div>
                     <p className="text-gray-500 text-xs uppercase tracking-wider mb-0.5">Резюме</p>
