@@ -1,6 +1,6 @@
 # Дигиталният Архивар
 
-Система за мигновена дигитализация и AI анализ на хартиени документи. Посетителят поставя физически документ под камера — системата го разпознава, структурира, отговаря на въпроси и генерира класифициран PDF архив.
+Система за мигновена дигитализация и AI анализ на хартиени документи. Посетителят поставя физически документ под камера — системата го разпознава, структурира, отговаря на въпроси, генерира класифициран PDF архив и съхранява историята в MongoDB.
 
 Изградена върху **Google Gemini** (`gemini-3.1-flash-lite`) чрез Google AI SDK. Достъпна на живо на **https://erida-tools.web.app** (изисква @erida.ai акаунт).
 
@@ -26,10 +26,7 @@
 ### 3. Предупреждения
 Gemini автоматично маркира скрити клаузи, липсващи подписи, неустойки и рискови условия.
 
-### 4. CSV export (модул „Разходи")
-Модулът за разходи и командировки обработва касови бележки и генерира CSV файл с всички позиции — удобен за счетоводна обработка.
-
-### 5. Интерактивен Q&A
+### 4. Интерактивен Q&A
 След сканирането се отваря чат прозорец. Системата помни контекста на документа и отговаря на последващи въпроси без повторно сканиране.
 
 Примерни въпроси (показват се като бутони, различни за всеки тип документ):
@@ -38,16 +35,17 @@ Gemini автоматично маркира скрити клаузи, липс
 - *"Напиши резюме на английски."*
 - *"Подписан ли е документът от всички страни?"*
 
-### 6. PDF класификация
+### 5. PDF класификация
 Бутонът **"Класифицирай PDF"** генерира и сваля архивен PDF, съдържащ:
 
 - **Хедър:** тип документ, дата на сканиране, пореден номер (#0001, #0002 …)
-- **Атрибути:** всички структурирани полета извлечени от Gemini (страни, дата, стойност, рег. номер, литри, цена/литър и др.) — само попълнените
+- **Атрибути:** всички структурирани полета извлечени от Gemini — само попълнените
 - **Забележки:** предупреждения маркирани от AI (в оранжево)
 - **Описание:** свободният текст с резюмето на документа
 - **Оригинален документ:** сканираното изображение
 
-Поредният номер се запазва в `scan_counter.json` и не се нулира при рестарт на сървъра.
+### 6. История
+Таб **"История"** показва всички сканирани документи на потребителя (съхранени в MongoDB). Всеки запис може да бъде възстановен — зарежда анализа и чат сесията от базата без повторно сканиране.
 
 ---
 
@@ -67,6 +65,10 @@ Gemini автоматично маркира скрити клаузи, липс
 ## Автентикация
 
 Достъпът е ограничен до акаунти с домейн **@erida.ai** чрез Firebase Authentication (Google Sign-In). При опит за вход с друг Google акаунт системата отказва достъп и показва съобщение за грешка.
+
+Backend-ът верифицира Firebase ID token при всяка заявка (`backend/auth.py`) — с `firebase-admin` SDK или JWT decode fallback при липса на service account.
+
+За локален dev без Firebase credentials: `VITE_DEV_BYPASS_AUTH=true` в `.env` на frontend-а.
 
 ## Production deployment
 
@@ -91,6 +93,7 @@ Gemini автоматично маркира скрити клаузи, липс
 - Python 3.12+
 - Node.js 20+
 - Gemini API key от [aistudio.google.com](https://aistudio.google.com)
+- MongoDB (локален инстанс или Atlas connection string)
 - Уеб камера
 
 ### Настройка
@@ -102,7 +105,7 @@ cd virtual-archive
 
 # 2. Конфигурирай
 cp .env.example .env
-# Редактирай .env и попълни GEMINI_API_KEY
+# Редактирай .env и попълни GEMINI_API_KEY и MONGODB_URI
 
 # 3. Стартирай (инсталира зависимости, build-ва React, стартира сървъра)
 ./start.sh
@@ -130,6 +133,9 @@ npm run dev  # → http://localhost:5173
 | Променлива | Описание |
 |---|---|
 | `GEMINI_API_KEY` | API ключ от aistudio.google.com (задължителен) |
+| `MONGODB_URI` | MongoDB connection string (по подразбиране: `mongodb://localhost:27017`) |
+| `MONGODB_DB` | Име на базата (по подразбиране: `virtual_archive`) |
+| `VITE_DEV_BYPASS_AUTH` | `true` — заобикаля Firebase auth в dev режим |
 
 При липса на `GEMINI_API_KEY` сървърът отказва да стартира.
 
@@ -145,42 +151,40 @@ npm run dev  # → http://localhost:5173
 ```
 virtual-archive/
 ├── backend/
-│   ├── main.py                # FastAPI: /api/analyze, /api/chat, /api/export, /api/health
+│   ├── main.py                # FastAPI: endpoints, auth dependency, MongoDB интеграция
 │   ├── models.py              # Pydantic схеми: DocumentAnalysis, FuelData
 │   ├── document_registry.py   # Регистър на типове документи
-│   ├── gemini_client.py       # Google AI SDK wrapper + LRU session cache
-│   └── pdf_generator.py       # PDF класификация с fpdf2
+│   ├── gemini_client.py       # Google AI SDK wrapper + LRU session cache + restore_session()
+│   ├── pdf_generator.py       # PDF класификация с fpdf2
+│   ├── database.py            # Motor async клиент, scan counter, save/get/history
+│   └── auth.py                # Firebase ID token верификация
 ├── frontend/
 │   └── src/
 │       ├── firebase.ts        # Firebase init + GoogleAuthProvider (@erida.ai hint)
-│       ├── App.tsx            # Archive модул layout + phase routing
-│       ├── ExpenseTab.tsx     # Expenses модул layout
+│       ├── api.ts             # Authenticated fetch wrapper
+│       ├── App.tsx            # Archive модул layout + "История" таб
 │       ├── components/
-│       │   ├── AuthGuard      # @erida.ai domain guard (Firebase Auth)
-│       │   ├── ModuleSelector # Начален екран за избор на модул
+│       │   ├── AuthGuard      # @erida.ai domain guard + VITE_DEV_BYPASS_AUTH
 │       │   ├── CameraPanel    # Live camera feed + capture
 │       │   ├── ScanOverlay    # Лазерна анимация
 │       │   ├── ResultsPanel   # Routing към FuelResult / StandardResult
 │       │   ├── ChatPanel      # Q&A интерфейс
-│       │   ├── Footer         # Показва активния AI модел (/api/health)
-│       │   ├── results/
-│       │   │   ├── FuelResult        # Dashboard за горивни бележки
-│       │   │   └── StandardResult    # Стандартен резултат (договор, фактура…)
-│       │   └── expenses/
-│       │       ├── ExpenseResult     # Резултат за единичен разход
-│       │       └── BatchExpenseResult # Резултат при групово сканиране
+│       │   ├── HistoryPanel   # История на сканиранията + restore
+│       │   └── Footer         # Показва активния AI модел (/api/health)
+│       │   └── results/
+│       │       ├── FuelResult        # Dashboard за горивни бележки
+│       │       └── StandardResult    # Стандартен резултат (договор, фактура…)
 │       └── hooks/
 │           ├── useCamera          # MediaDevices abstraction
 │           ├── useSession         # Archive модул API state + exportPdf()
-│           └── useExpenseSession  # Expenses модул API state + exportCsv()
-├── scan_counter.json          # Пореден номер на сканиранията (auto-generated)
+│           └── useHistory         # История API state + restore()
 ├── firebase.json              # Firebase Hosting + Cloud Run rewrites
 ├── .env.example               # Шаблон за конфигурация
 ├── start.sh                   # Едно команда за стартиране
 └── Dockerfile                 # Multi-stage build: React + FastAPI
 ```
 
-**Stack:** FastAPI · Google Gemini (`gemini-3.1-flash-lite`) · Firebase Auth · Firebase Hosting · Cloud Run · React · TypeScript · Vite · TailwindCSS · Framer Motion · fpdf2
+**Stack:** FastAPI · Google Gemini (`gemini-3.1-flash-lite`) · MongoDB (Motor) · Firebase Auth · Firebase Hosting · Cloud Run · React · TypeScript · Vite · TailwindCSS · Framer Motion · fpdf2
 
 ### API endpoints
 
@@ -190,8 +194,5 @@ virtual-archive/
 | `POST` | `/api/analyze` | Анализира изображение, връща структуриран резултат |
 | `POST` | `/api/chat` | Задава въпрос в контекста на вече сканиран документ |
 | `GET` | `/api/export/{session_id}` | Генерира и сваля класифициран PDF |
-| `POST` | `/api/expenses/analyze` | Анализира изображение на касова бележка |
-| `POST` | `/api/expenses/analyze-batch` | Групов анализ на множество касови бележки |
-| `GET` | `/api/expenses/export/{session_id}` | Сваля CSV за единична бележка |
-| `GET` | `/api/expenses/export-batch/{batch_id}` | Сваля CSV за групово сканиране |
-
+| `GET` | `/api/history` | Връща пагинирана история на документите на потребителя |
+| `POST` | `/api/history/{doc_id}/restore` | Възстановява документ и чат сесия от историята |
