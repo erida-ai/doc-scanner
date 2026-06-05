@@ -56,13 +56,18 @@ async def save_document(
     })
 
 
-async def get_history(user_id: str, limit: int = 20, skip: int = 0) -> tuple[list[dict], int]:
-    col = _docs()
-    total = await col.count_documents({"user_id": user_id})
-    cursor = col.find(
-        {"user_id": user_id},
-        {"image_b64": 0},
-    ).sort("analyzed_at", -1).skip(skip).limit(limit)
+async def get_history(user_id: str, limit: int = 20, skip: int = 0, q: str = "") -> tuple[list[dict], int]:
+    col   = _docs()
+    query: dict = {"user_id": user_id}
+    if q:
+        pattern = {"$regex": q, "$options": "i"}
+        query["$or"] = [
+            {"analysis.summary": pattern},
+            {"analysis.vendor_or_parties": pattern},
+            {"analysis.warnings": pattern},
+        ]
+    total  = await col.count_documents(query)
+    cursor = col.find(query, {"image_b64": 0}).sort("analyzed_at", -1).skip(skip).limit(limit)
     return [_to_dict(doc) async for doc in cursor], total
 
 

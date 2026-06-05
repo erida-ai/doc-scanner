@@ -160,10 +160,11 @@ async def export_pdf(
 async def get_history(
     limit: int = 20,
     skip: int = 0,
+    q: str = "",
     authorization: str | None = Header(default=None),
 ):
     user_id = await current_user(authorization)
-    docs, total = await database.get_history(user_id, min(limit, 50), skip)
+    docs, total = await database.get_history(user_id, min(limit, 50), skip, q)
     return {"documents": docs, "total": total}
 
 

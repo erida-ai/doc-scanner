@@ -13,14 +13,13 @@ type View = "scan" | "history";
 
 export default function App() {
   const [view, setView] = useState<View>("scan");
-  const [restoring, setRestoring] = useState(false);
 
   const {
     state, chatLog, chatLoading,
-    analyze, ask, exportPdf, reset, restoreSession,
+    analyze, ask, reset,
   } = useSession();
 
-  const { documents, total, loading: histLoading, fetchHistory, restoreDocument, clearHistory } = useHistory();
+  const { documents, total, loading: histLoading, fetchHistory, clearHistory } = useHistory();
 
   const isScanning = state.phase === "scanning";
   const hasResult  = state.phase === "result";
@@ -28,20 +27,6 @@ export default function App() {
   const handleViewChange = (v: View) => {
     setView(v);
     if (v === "history") fetchHistory(true);
-  };
-
-  const handleHistoryRestore = async (docId: string) => {
-    setRestoring(true);
-    const data = await restoreDocument(docId);
-    setRestoring(false);
-    if (data) {
-      restoreSession(data.sessionId, data.analysis, data.quickQuestions);
-      setView("scan");
-    }
-  };
-
-  const handleClearHistory = async () => {
-    await clearHistory();
   };
 
   return (
@@ -80,23 +65,13 @@ export default function App() {
           <div className="w-px h-5 bg-brand-border mx-1" />
 
           {view === "scan" && hasResult && (
-            <>
-              <button
-                onClick={exportPdf}
-                className="px-4 py-2 rounded-lg text-sm font-medium
-                           bg-brand-green/20 border border-brand-green/40 text-brand-green
-                           hover:bg-brand-green/30 transition-colors"
-              >
-                Класифицирай PDF
-              </button>
-              <button
-                onClick={reset}
-                className="px-4 py-2 rounded-lg text-sm border border-brand-border text-gray-400
-                           hover:border-gray-500 hover:text-white transition-colors"
-              >
-                Нов документ
-              </button>
-            </>
+            <button
+              onClick={reset}
+              className="px-4 py-2 rounded-lg text-sm border border-brand-border text-gray-400
+                         hover:border-gray-500 hover:text-white transition-colors"
+            >
+              Нов документ
+            </button>
           )}
 
           <button
@@ -130,13 +105,7 @@ export default function App() {
                 </div>
               )}
 
-              {restoring && (
-                <div className="flex-1 flex items-center justify-center text-gray-500 text-sm">
-                  Зареждане на документ...
-                </div>
-              )}
-
-              {hasResult && !restoring && (
+              {hasResult && (
                 <>
                   <ResultsPanel analysis={state.analysis} />
                   <div className="border-t border-brand-border pt-6">
@@ -155,10 +124,10 @@ export default function App() {
           <HistoryPanel
             documents={documents}
             total={total}
-            loading={histLoading || restoring}
-            onLoadMore={() => fetchHistory(false)}
-            onRestore={handleHistoryRestore}
-            onClearHistory={handleClearHistory}
+            loading={histLoading}
+            onLoadMore={(q) => fetchHistory(false, q)}
+            onClearHistory={clearHistory}
+            onSearch={(q) => fetchHistory(true, q)}
           />
         )}
       </main>

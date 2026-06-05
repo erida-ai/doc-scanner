@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { apiFetch } from "../api";
 import { HistoryPreview } from "./HistoryPreview";
@@ -29,15 +29,23 @@ interface Props {
   documents:      ArchivedDocument[];
   total:          number;
   loading:        boolean;
-  onLoadMore:     () => void;
-  onRestore:      (docId: string) => void;
+  onLoadMore:     (q: string) => void;
   onClearHistory: () => void;
+  onSearch:       (q: string) => void;
 }
 
-export function HistoryPanel({ documents, total, loading, onLoadMore, onRestore, onClearHistory }: Props) {
+export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHistory, onSearch }: Props) {
   const [previewDoc,     setPreviewDoc]     = useState<ArchivedDocument | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [confirmClear,   setConfirmClear]   = useState(false);
+  const [query,          setQuery]          = useState("");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => onSearch(query), 400);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [query, onSearch]);
 
   const handleItemClick = async (docId: string) => {
     setLoadingPreview(true);
@@ -85,8 +93,26 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onRestore,
         <div className="max-w-3xl mx-auto">
 
           {/* Toolbar */}
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-gray-600 text-xs">{total} документа в архива</p>
+          <div className="flex items-center justify-between mb-4 gap-4">
+            <div className="flex items-center gap-3 flex-1">
+              <p className="text-gray-600 text-xs shrink-0">{total} документа</p>
+              <div className="relative flex-1 max-w-xs">
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500 pointer-events-none"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+                </svg>
+                <input
+                  type="text"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Търси по ключова дума..."
+                  className="w-full bg-brand-panel border border-brand-border rounded-lg
+                             pl-8 pr-3 py-1.5 text-xs text-white placeholder-gray-500
+                             focus:outline-none focus:border-brand-green/50 transition-colors"
+                />
+              </div>
+            </div>
 
             {confirmClear ? (
               <div className="flex items-center gap-2">
@@ -173,7 +199,7 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onRestore,
           {hasMore && (
             <div className="mt-6 flex justify-center">
               <button
-                onClick={onLoadMore}
+                onClick={() => onLoadMore(query)}
                 disabled={loading}
                 className="px-6 py-2 rounded-lg border border-brand-border text-gray-400 text-sm
                            hover:border-gray-500 hover:text-white transition-colors disabled:opacity-50"
@@ -189,7 +215,6 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onRestore,
         <HistoryPreview
           doc={previewDoc}
           onClose={() => setPreviewDoc(null)}
-          onRestore={() => { setPreviewDoc(null); onRestore(previewDoc.id); }}
         />
       )}
     </>

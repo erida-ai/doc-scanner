@@ -10,11 +10,12 @@ export function useHistory() {
   const [loading, setLoading]     = useState(false);
   const skipRef                   = useRef(0);
 
-  const fetchHistory = useCallback(async (reset = true) => {
+  const fetchHistory = useCallback(async (reset = true, q = "") => {
     setLoading(true);
     if (reset) skipRef.current = 0;
     try {
-      const res  = await apiFetch(`/api/history?limit=${PAGE_SIZE}&skip=${skipRef.current}`);
+      const qs  = q ? `&q=${encodeURIComponent(q)}` : "";
+      const res = await apiFetch(`/api/history?limit=${PAGE_SIZE}&skip=${skipRef.current}${qs}`);
       const data: HistoryResponse = await res.json();
       setDocuments(prev => reset ? data.documents : [...prev, ...data.documents]);
       skipRef.current += data.documents.length;
