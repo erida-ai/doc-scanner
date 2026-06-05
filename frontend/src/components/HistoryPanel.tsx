@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { apiFetch } from "../api";
 import { HistoryPreview } from "./HistoryPreview";
@@ -38,14 +38,14 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHis
   const [previewDoc,     setPreviewDoc]     = useState<ArchivedDocument | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [confirmClear,   setConfirmClear]   = useState(false);
-  const [query,          setQuery]          = useState("");
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [query, setQuery] = useState("");
 
-  useEffect(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => onSearch(query), 400);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [query, onSearch]);
+  const handleSearch = () => onSearch(query);
+
+  const handleClearSearch = () => {
+    setQuery("");
+    onSearch("");
+  };
 
   const handleItemClick = async (docId: string) => {
     setLoadingPreview(true);
@@ -72,24 +72,39 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHis
 
           {/* Toolbar */}
           <div className="flex items-center justify-between mb-4 gap-4">
-            <div className="flex items-center gap-3 flex-1">
+            <div className="flex items-center gap-2 flex-1">
               <p className="text-gray-600 text-xs shrink-0">{total} документа</p>
-              <div className="relative flex-1 max-w-xs">
-                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-500 pointer-events-none"
-                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-                </svg>
+              <form
+                className="flex items-center gap-2 flex-1 max-w-sm"
+                onSubmit={e => { e.preventDefault(); handleSearch(); }}
+              >
                 <input
                   type="text"
                   value={query}
                   onChange={e => setQuery(e.target.value)}
                   placeholder="Търси по ключова дума..."
-                  className="w-full bg-brand-panel border border-brand-border rounded-lg
-                             pl-8 pr-3 py-1.5 text-xs text-white placeholder-gray-500
+                  className="flex-1 bg-brand-panel border border-brand-border rounded-lg
+                             px-3 py-1.5 text-xs text-white placeholder-gray-500
                              focus:outline-none focus:border-brand-green/50 transition-colors"
                 />
-              </div>
+                <button
+                  type="submit"
+                  className="px-3 py-1.5 rounded-lg text-xs border border-brand-border text-gray-400
+                             hover:border-brand-green/50 hover:text-white transition-colors shrink-0"
+                >
+                  Търси
+                </button>
+                {query && (
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    className="px-3 py-1.5 rounded-lg text-xs border border-brand-border text-gray-500
+                               hover:text-white transition-colors shrink-0"
+                  >
+                    Изчисти
+                  </button>
+                )}
+              </form>
             </div>
 
             {confirmClear ? (
