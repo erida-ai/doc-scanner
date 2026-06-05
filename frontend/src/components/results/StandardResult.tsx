@@ -9,6 +9,12 @@ const TYPE_ICONS: Record<string, string> = {
   generic:  "📋",
 };
 
+const TYPE_LABELS: Record<string, string> = {
+  contract: "Договор",
+  invoice:  "Фактура",
+  generic:  "Документ",
+};
+
 interface RowProps { label: string; value: string | null | undefined }
 
 function Row({ label, value }: RowProps) {
@@ -22,12 +28,8 @@ function Row({ label, value }: RowProps) {
 }
 
 export function StandardResult({ analysis }: Props) {
-  const icon = TYPE_ICONS[analysis.document_type] ?? "📋";
-  const typeLabel: Record<string, string> = {
-    contract: "Договор",
-    invoice:  "Фактура",
-    generic:  "Документ",
-  };
+  const icon  = TYPE_ICONS[analysis.document_type]  ?? "📋";
+  const label = TYPE_LABELS[analysis.document_type] ?? analysis.document_type;
 
   return (
     <motion.div
@@ -38,9 +40,7 @@ export function StandardResult({ analysis }: Props) {
     >
       <div className="flex items-center gap-2">
         <span className="text-2xl">{icon}</span>
-        <h3 className="text-xl font-bold text-white">
-          {typeLabel[analysis.document_type] ?? "Документ"}
-        </h3>
+        <h3 className="text-xl font-bold text-white">{label}</h3>
       </div>
 
       <div className="bg-brand-panel rounded-xl border border-brand-border divide-y divide-brand-border px-4">
