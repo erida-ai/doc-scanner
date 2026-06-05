@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { apiFetch } from "../api";
 import type { ArchivedDocument, ChatMessage } from "../types";
+import { MarkdownMessage } from "./MarkdownMessage";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("bg-BG", {
@@ -188,9 +189,8 @@ export function HistoryPreview({ doc, onClose, onDelete }: Props) {
                           <p className="text-xs text-gray-500">
                             <span className="text-brand-green font-medium">Въпрос:</span> {msg.question}
                           </p>
-                          <div className="bg-black/20 border border-brand-border rounded-lg p-3
-                                          text-sm text-gray-100 leading-relaxed whitespace-pre-wrap">
-                            {msg.answer}
+                          <div className="bg-black/20 border border-brand-border rounded-lg p-3 text-sm">
+                            <MarkdownMessage content={msg.answer} />
                           </div>
                         </motion.div>
                       ))}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ChatMessage } from "../types";
+import { MarkdownMessage } from "./MarkdownMessage";
 
 interface Props {
   quickQuestions: string[];
@@ -89,8 +90,8 @@ export function ChatPanel({ quickQuestions, chatLog, loading, onAsk }: Props) {
               <p className="text-xs text-gray-400">
                 <span className="text-brand-green font-medium">Въпрос:</span> {msg.question}
               </p>
-              <div className="bg-brand-panel border border-brand-border rounded-lg p-3 text-sm text-gray-100 leading-relaxed whitespace-pre-wrap">
-                {msg.answer}
+              <div className="bg-brand-panel border border-brand-border rounded-lg p-3 text-sm">
+                <MarkdownMessage content={msg.answer} />
               </div>
             </motion.div>
           ))}
