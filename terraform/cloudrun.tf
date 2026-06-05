@@ -1,7 +1,8 @@
 resource "google_cloud_run_v2_service" "backend" {
-  name     = "virtual-archive"
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+  name                = "virtual-archive"
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  deletion_protection = false
 
   template {
     service_account = google_service_account.cloudrun.email
@@ -20,34 +21,19 @@ resource "google_cloud_run_v2_service" "backend" {
           }
         }
       }
-
-      env {
-        name = "MONGODB_URI"
-        value_source {
-          secret_key_ref {
-            secret  = google_secret_manager_secret.mongodb_uri.secret_id
-            version = "latest"
-          }
-        }
-      }
-
-      env {
-        name  = "MONGODB_DB"
-        value = "virtual_archive"
-      }
     }
   }
 
   # Image tag is managed by deploy-backend.sh, not Terraform.
   lifecycle {
-    ignore_changes = [template[0].containers[0].image, client, client_version]
+    ignore_changes = [template[0].containers[0].image, client, client_version, template[0].scaling]
   }
 
   depends_on = [
     google_project_service.run,
     google_project_iam_member.cloudrun_secret_accessor,
+    google_project_iam_member.cloudrun_firestore,
     google_secret_manager_secret_version.gemini_api_key,
-    google_secret_manager_secret_version.mongodb_uri,
   ]
 }
 

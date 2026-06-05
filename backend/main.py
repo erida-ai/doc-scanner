@@ -18,8 +18,7 @@ from backend import auth as auth_module, database, gemini_client, pdf_generator
 from backend.models import DocumentAnalysis
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-MONGODB_URI    = os.environ.get("MONGODB_URI", "mongodb://localhost:27017")
-MONGODB_DB     = os.environ.get("MONGODB_DB", "virtual_archive")
+GCP_PROJECT    = os.environ.get("GOOGLE_CLOUD_PROJECT") or os.environ.get("GCLOUD_PROJECT")
 COUNTER_FILE   = Path("scan_counter.json")
 FRONTEND_DIST  = Path(__file__).parent.parent / "frontend" / "dist"
 
@@ -38,7 +37,7 @@ async def lifespan(app: FastAPI):
 
     gemini_client.init(GEMINI_API_KEY)
     auth_module.init()
-    database.init(MONGODB_URI, MONGODB_DB)
+    database.init(project=GCP_PROJECT)
 
     # Seed MongoDB counter from existing scan_counter.json (migration)
     if COUNTER_FILE.exists():

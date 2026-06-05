@@ -1,8 +1,8 @@
 # Дигиталният Архивар
 
-Система за мигновена дигитализация и AI анализ на хартиени документи. Посетителят поставя физически документ под камера — системата го разпознава, извлича структурирана информация, отговаря на въпроси, генерира PDF и съхранява документа в MongoDB архив.
+Система за мигновена дигитализация и AI анализ на хартиени документи. Посетителят поставя физически документ под камера — системата го разпознава, извлича структурирана информация, отговаря на въпроси, генерира PDF и съхранява документа в Firestore архив.
 
-Изградена върху **Google Gemini** (`gemini-3.1-flash-lite`) чрез Google AI SDK. Достъпна на живо на **https://erida-tools.web.app** (изисква @erida.ai акаунт).
+Изградена върху **Google Gemini** (`gemini-3.1-flash-lite`) чрез Google AI SDK. Достъпна на живо на **https://nosql-doc-scanner.web.app** (изисква @erida.ai или @uni-sofia.eu акаунт).
 
 ---
 
@@ -26,7 +26,7 @@
 - **Оригинален документ:** сканираното изображение
 
 ### 5. Архив
-Таб **"Архив"** показва всички сканирани документи на потребителя (съхранени в MongoDB). Функции:
+Таб **"Архив"** показва всички сканирани документи на потребителя (съхранени в Firestore). Функции:
 - **Преглед** — модален прозорец с изображение, извлечени полета и резюме
 - **Чат** — „Отвори в архивара" зарежда сесията и отваря Q&A без повторно сканиране
 - **Изтегли PDF** — генерира PDF директно от историята
@@ -38,7 +38,7 @@
 
 ## Автентикация
 
-Достъпът е ограничен до акаунти с домейн **@erida.ai** чрез Firebase Authentication (Google Sign-In). При опит за вход с друг Google акаунт системата отказва достъп и показва съобщение за грешка.
+Достъпът е ограничен до акаунти с домейн **@erida.ai** или **@uni-sofia.eu** чрез Firebase Authentication (Google Sign-In). При опит за вход с друг Google акаунт системата отказва достъп и показва съобщение за грешка.
 
 Backend-ът верифицира Firebase ID token при всяка заявка (`backend/auth.py`) — с `firebase-admin` SDK или JWT decode fallback при липса на service account.
 
@@ -51,24 +51,22 @@ Backend-ът верифицира Firebase ID token при всяка заявк
 | Ресурс | Описание |
 |---|---|
 | `google_artifact_registry_repository` | Docker registry за образа |
-| `google_service_account` + IAM | Cloud Run identity с достъп до Secret Manager |
-| `google_secret_manager_secret` | `GEMINI_API_KEY` и `MONGODB_URI` |
+| `google_service_account` + IAM | Cloud Run identity с достъп до Secret Manager и Firestore |
+| `google_secret_manager_secret` | `GEMINI_API_KEY` |
 | `google_cloud_run_v2_service` | Backend сервис |
-| `mongodbatlas_cluster` | M0 free tier, GCP europe-west1 |
-| `mongodbatlas_database_user` | App потребител с readWrite достъп |
+| `google_firestore_database` | Firestore Native Mode база данни |
+| `google_firestore_index` | Compositor индекс `(user_id, analyzed_at)` за history queries |
 
 ```bash
 cd terraform
-cp terraform.tfvars.example terraform.tfvars   # попълни API keys
+cp terraform.tfvars.example terraform.tfvars   # попълни gcp_project_id и gemini_api_key
 terraform init
 terraform apply
 ```
 
-> **При нов проект:** виж `terraform/IMPORT.md` за import на вече съществуващи ресурси.
-
 ## Production deployment
 
-**Frontend:** Firebase Hosting → `https://erida-tools.web.app`  
+**Frontend:** Firebase Hosting → `https://nosql-doc-scanner.web.app`
 **Backend:** Google Cloud Run (`virtual-archive`, `europe-west1`) — управляван от Terraform
 
 ```bash
@@ -91,8 +89,8 @@ cd terraform && terraform apply
 ### Изисквания
 - Python 3.12+
 - Node.js 20+
-- Docker (за локален MongoDB)
 - Gemini API key от [aistudio.google.com](https://aistudio.google.com)
+- GCP проект с Firestore + Application Default Credentials (`gcloud auth application-default login`)
 - Уеб камера
 
 ### Настройка
@@ -104,12 +102,9 @@ cd virtual-archive
 
 # 2. Конфигурирай
 cp .env.example .env
-# Редактирай .env и попълни GEMINI_API_KEY
+# Попълни GEMINI_API_KEY и GOOGLE_CLOUD_PROJECT
 
-# 3. Стартирай MongoDB локално
-docker run -d --name mongo-archive -p 27017:27017 mongo:7
-
-# 4. Стартирай (инсталира зависимости, build-ва React, стартира сървъра)
+# 3. Стартирай (инсталира зависимости, build-ва React, стартира сървъра)
 ./start.sh
 ```
 
@@ -133,16 +128,11 @@ VITE_DEV_BYPASS_AUTH=true npm run dev  # → http://localhost:5175
 | Променлива | Описание |
 |---|---|
 | `GEMINI_API_KEY` | API ключ от aistudio.google.com (задължителен) |
-| `MONGODB_URI` | MongoDB connection string (по подразбиране: `mongodb://localhost:27017`) |
-| `MONGODB_DB` | Име на базата (по подразбиране: `virtual_archive`) |
-| `VITE_DEV_BYPASS_AUTH` | `true` — заобикаля Firebase auth в dev режим |
+| `GOOGLE_CLOUD_PROJECT` | GCP project ID за Firestore (auto-detect в Cloud Run; нужно при локален dev) |
+| `SKIP_AUTH` | `true` — заобикаля Firebase auth верификацията в backend |
+| `VITE_DEV_BYPASS_AUTH` | `true` — заобикаля Firebase auth в frontend dev режим |
 
 При липса на `GEMINI_API_KEY` сървърът отказва да стартира.
-
-### Получаване на API ключ
-1. Отиди на [aistudio.google.com](https://aistudio.google.com)
-2. Кликни **"Get API key"** → **"Create API key"**
-3. Постави ключа в `.env` като `GEMINI_API_KEY=...`
 
 ---
 
@@ -151,19 +141,19 @@ VITE_DEV_BYPASS_AUTH=true npm run dev  # → http://localhost:5175
 ```
 virtual-archive/
 ├── backend/
-│   ├── main.py                # FastAPI: endpoints, auth dependency, MongoDB интеграция
+│   ├── main.py                # FastAPI: endpoints, auth dependency, Firestore интеграция
 │   ├── models.py              # Pydantic схеми: DocumentAnalysis, DocumentField
 │   ├── gemini_client.py       # Google AI SDK wrapper + LRU session cache + restore_session()
 │   ├── pdf_generator.py       # PDF класификация с fpdf2
-│   ├── database.py            # Motor async клиент, scan counter, save/get/history/delete
+│   ├── database.py            # Firestore async клиент, scan counter, save/get/history/delete
 │   └── auth.py                # Firebase ID token верификация
 ├── frontend/
 │   └── src/
-│       ├── firebase.ts        # Firebase init + GoogleAuthProvider (@erida.ai hint)
+│       ├── firebase.ts        # Firebase init + GoogleAuthProvider
 │       ├── api.ts             # Authenticated fetch wrapper
 │       ├── App.tsx            # Archive модул layout + "Архив" таб
 │       ├── components/
-│       │   ├── AuthGuard      # @erida.ai domain guard + VITE_DEV_BYPASS_AUTH
+│       │   ├── AuthGuard      # Multi-domain guard (@erida.ai, @uni-sofia.eu)
 │       │   ├── CameraPanel    # Live camera feed + capture
 │       │   ├── ScanOverlay    # Лазерна анимация
 │       │   ├── ResultsPanel   # Показва StandardResult
@@ -178,23 +168,23 @@ virtual-archive/
 │           ├── useSession         # Archive модул API state + exportPdf()
 │           └── useHistory         # Архив API state + restore() + deleteDocument()
 ├── terraform/
-│   ├── main.tf                # Providers (Google + MongoDB Atlas)
+│   ├── main.tf                # Provider (Google)
 │   ├── apis.tf                # GCP API enablement
-│   ├── iam.tf                 # Service account + Secret Manager binding
+│   ├── iam.tf                 # Service account + Secret Manager + Firestore bindings
 │   ├── registry.tf            # Artifact Registry
-│   ├── secrets.tf             # Secret Manager (GEMINI_API_KEY, MONGODB_URI)
+│   ├── secrets.tf             # Secret Manager (GEMINI_API_KEY)
 │   ├── cloudrun.tf            # Cloud Run service
-│   ├── atlas.tf               # MongoDB Atlas cluster + user + IP allowlist
+│   ├── firestore.tf           # Firestore database + compositor индекс
 │   └── terraform.tfvars.example
 ├── firebase.json              # Firebase Hosting + Cloud Run rewrites
-├── .env.example               # Шаблон за локална конфигурация
+├── .firebaserc                # Firebase project config
 ├── deploy-backend.sh          # Build + push + Cloud Run deploy
 ├── deploy-frontend.sh         # Build + Firebase Hosting deploy
 ├── start.sh                   # Едно команда за стартиране локално
 └── Dockerfile                 # Multi-stage build: React + FastAPI
 ```
 
-**Stack:** FastAPI · Google Gemini (`gemini-3.1-flash-lite`) · MongoDB (Motor) · Firebase Auth · Firebase Hosting · Cloud Run · React · TypeScript · Vite · TailwindCSS · Framer Motion · fpdf2
+**Stack:** FastAPI · Google Gemini (`gemini-3.1-flash-lite`) · Firestore · Firebase Auth · Firebase Hosting · Cloud Run · Artifact Registry · Terraform · React · TypeScript · Vite · TailwindCSS · Framer Motion · fpdf2
 
 ### API endpoints
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 
-const ALLOWED_DOMAIN = "erida.ai";
+const ALLOWED_DOMAINS = ["erida.ai", "uni-sofia.eu"];
 const DEV_BYPASS = import.meta.env.VITE_DEV_BYPASS_AUTH === "true";
 
 type AuthState = "loading" | "unauthenticated" | "wrong_domain" | "authenticated";
@@ -18,7 +18,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       if (!u) {
         // Keep wrong_domain visible after signOut completes
         setState(wrongDomainRef.current ? "wrong_domain" : "unauthenticated");
-      } else if (!u.email?.endsWith(`@${ALLOWED_DOMAIN}`)) {
+      } else if (!ALLOWED_DOMAINS.some(d => u.email?.endsWith(`@${d}`))) {
         wrongDomainRef.current = true;
         signOut(auth);
         setState("wrong_domain");
@@ -66,12 +66,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
         <div className="text-center">
           <h1 className="text-white text-lg font-semibold tracking-tight">Дигиталният Архивар</h1>
-          <p className="text-gray-400 text-sm mt-1">Вход с акаунт от erida.ai</p>
+          <p className="text-gray-400 text-sm mt-1">Вход с @erida.ai или @uni-sofia.eu акаунт</p>
         </div>
 
         {state === "wrong_domain" && (
           <div className="w-full rounded-lg px-4 py-3 text-sm text-red-300 bg-red-900/30 border border-red-800 text-center">
-            Само <strong>@erida.ai</strong> акаунти са разрешени.
+            Само <strong>@erida.ai</strong> и <strong>@uni-sofia.eu</strong> акаунти са разрешени.
           </div>
         )}
 

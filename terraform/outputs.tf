@@ -8,8 +8,3 @@ output "image_repo" {
   value       = "${var.region}-docker.pkg.dev/${var.gcp_project_id}/${google_artifact_registry_repository.app.repository_id}"
 }
 
-output "mongodb_uri" {
-  description = "MongoDB Atlas connection string"
-  value       = local.mongodb_uri
-  sensitive   = true
-}

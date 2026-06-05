@@ -1,13 +1,5 @@
-gcp_project_id = "erida-tools"
+gcp_project_id = "unique-nuance-497612-a0"
 region         = "europe-west1"
 
 # From aistudio.google.com → Get API key
 gemini_api_key = "AIza..."
-
-# From cloud.mongodb.com → Organization → Access Manager → API Keys
-atlas_org_id      = "64abc..."
-atlas_public_key  = "abcdefgh"
-atlas_private_key = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-
-# Choose a strong password for the MongoDB app user
-atlas_db_password = "..."

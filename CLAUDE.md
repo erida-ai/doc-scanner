@@ -3,9 +3,6 @@
 ## Команди
 
 ```bash
-# MongoDB (ако не върви)
-docker start mongo-archive
-
 # Backend (dev, hot reload) — използвай local .venv
 .venv/bin/python3 -m uvicorn backend.main:app --reload --port 8000
 
@@ -16,7 +13,7 @@ cd frontend && VITE_DEV_BYPASS_AUTH=true npm run dev   # → http://localhost:51
 ./start.sh                          # → http://localhost:8000
 
 # Deploy frontend → Firebase Hosting
-./deploy-frontend.sh               # → https://erida-tools.web.app
+./deploy-frontend.sh               # → https://nosql-doc-scanner.web.app
 
 # Deploy backend → Cloud Run (linux/amd64 build, ~2 мин)
 ./deploy-backend.sh                # → https://virtual-archive-*.europe-west1.run.app
@@ -30,21 +27,21 @@ cd frontend && npx tsc --noEmit
 Хибридна система: React SPA (Vite) + FastAPI backend + Google Gemini AI + Firebase Auth.
 
 В dev режим Vite проксира `/api/*` към `localhost:8000`. В production:
-- **Frontend** → Firebase Hosting (`https://erida-tools.web.app`) — деплой с `./deploy-frontend.sh`
+- **Frontend** → Firebase Hosting (`https://nosql-doc-scanner.web.app`) — деплой с `./deploy-frontend.sh`
 - **Backend API** → Cloud Run (`virtual-archive`, `europe-west1`) — деплой с `./deploy-backend.sh`
 
 `firebase.json` дефинира rewrite правилата: `/api/**` → Cloud Run service, `**` → `index.html`.
 
-**Backend deploy детайли:** `deploy-backend.sh` build-ва с `--platform linux/amd64` (Cloud Run изисква amd64; Mac Apple Silicon build-ва arm64 по подразбиране). Образът се push-ва в Artifact Registry `europe-west1-docker.pkg.dev/erida-tools/virtual-archive/app:latest`, след което Cloud Run пуска нова ревизия.
+**Backend deploy детайли:** `deploy-backend.sh` build-ва с `--platform linux/amd64` (Cloud Run изисква amd64; Mac Apple Silicon build-ва arm64 по подразбиране). Образът се push-ва в Artifact Registry `europe-west1-docker.pkg.dev/nosql-doc-scanner/virtual-archive/app:latest`, след което Cloud Run пуска нова ревизия.
 
 ## Автентикация
 
-Firebase Authentication с Google Sign-In, ограничена до `@erida.ai` акаунти.
+Firebase Authentication с Google Sign-In, ограничена до `@erida.ai` и `@uni-sofia.eu` акаунти.
 
-- `frontend/src/firebase.ts` — инициализира Firebase app и `GoogleAuthProvider` с `hd: "erida.ai"` hint
-- `frontend/src/components/AuthGuard.tsx` — wraps цялото приложение; при вход с грешен домейн извиква `signOut()` и показва грешка
+- `frontend/src/firebase.ts` — инициализира Firebase app и `GoogleAuthProvider` (без `hd` hint — множество домейни)
+- `frontend/src/components/AuthGuard.tsx` — wraps цялото приложение; при вход с грешен домейн извиква `signOut()` и показва грешка; проверката е масив `ALLOWED_DOMAINS`
 
-**Важно:** `hd` параметърът е само UI hint за Google — реалното ограничение е в `AuthGuard.tsx`. `signOut()` задейства втори `onAuthStateChanged(null)`, затова се ползва `useRef` флаг за да се запази `wrong_domain` state видим след logout-а.
+**Важно:** `signOut()` задейства втори `onAuthStateChanged(null)`, затова се ползва `useRef` флаг за да се запази `wrong_domain` state видим след logout-а.
 
 ## Модули
 
@@ -63,9 +60,9 @@ Firebase Authentication с Google Sign-In, ограничена до `@erida.ai`
 | `backend/models.py` | Pydantic модели — `DocumentAnalysis`, `DocumentField` |
 | `backend/gemini_client.py` | Google AI SDK wrapper, LRU chat session cache |
 | `backend/pdf_generator.py` | PDF генерация с fpdf2, рендерира `analysis.fields` динамично |
-| `backend/database.py` | Motor async клиент, save/get/history/delete_document/clear_history |
+| `backend/database.py` | Firestore async клиент, save/get/history/delete_document/clear_history |
 | `frontend/src/firebase.ts` | Firebase инициализация + GoogleAuthProvider |
-| `frontend/src/components/AuthGuard.tsx` | @erida.ai domain guard |
+| `frontend/src/components/AuthGuard.tsx` | Multi-domain guard (@erida.ai, @uni-sofia.eu) |
 | `frontend/src/components/ModuleSelector.tsx` | Начален екран за избор на модул |
 | `frontend/src/hooks/useSession.ts` | Archive модул state + API calls |
 | `frontend/src/hooks/useExpenseSession.ts` | Expenses модул state + API calls |
@@ -82,9 +79,8 @@ Firebase Authentication с Google Sign-In, ограничена до `@erida.ai`
 `.env` файл в корена (не се commit-ва):
 ```
 GEMINI_API_KEY=...
-MONGODB_URI=mongodb://localhost:27017
-MONGODB_DB=virtual_archive
-SKIP_AUTH=true          # само за локален dev
+GOOGLE_CLOUD_PROJECT=nosql-doc-scanner   # за локален dev; auto-detect в Cloud Run
+SKIP_AUTH=true                           # само за локален dev
 ```
 
 `python-dotenv` зарежда `.env` при старт на uvicorn. При липсващ ключ приложението отказва да стартира с RuntimeError.
@@ -97,6 +93,18 @@ SDK: `google-genai` (`from google import genai`). НЕ `google-generativeai` (de
 
 Gemini понякога връща markdown около JSON — `gemini_client.py` strip-ва ``` блокове и retry-ва с follow-up message при parse грешка.
 
+## База данни — Firestore
+
+**Заменихме MongoDB с Firestore** (2025-06) — изцяло в GCP, без外 зависимости.
+
+- `backend/database.py` — `google-cloud-firestore` async client
+- Колекция `documents` — по един документ на session_id
+- Колекция `counters/scan_number` — атомарен брояч с Firestore транзакция
+- Търсене в историята е fetch-and-filter в Python (Firestore няма regex search)
+- **Compositor индекс** на `(user_id ASC, analyzed_at DESC)` — дефиниран в `terraform/firestore.tf`; без него `/api/history` хвърля 500
+
+В Cloud Run Firestore client се автентицира автоматично чрез service account. За локален dev се ползват Application Default Credentials (`gcloud auth application-default login`).
+
 ## Динамичен анализ
 
 Типовете документи и полетата **не са хардкодирани**. Gemini решава динамично:
@@ -105,13 +113,13 @@ Gemini понякога връща markdown около JSON — `gemini_client.p
 - `quick_questions` — 4 въпроса подходящи за ТОЗИ документ
 - `summary` — 1-2 изречения в информативен стил, без "Това е"
 
-`DocumentAnalysis` използва `extra="ignore"` — стари MongoDB записи с `vendor_or_parties`, `date`, `fuel_data` се парсват без грешка, непознатите полета се игнорират.
+`DocumentAnalysis` използва `extra="ignore"` — стари записи с `vendor_or_parties`, `date`, `fuel_data` се парсват без грешка.
 
 При липса на `quick_questions` (стари записи) `main.py` подава `GENERIC_QUESTIONS` fallback.
 
 ## Session management
 
-`gemini_client._sessions` — LRU OrderedDict (max 20) с Gemini `Chat` обекти за follow-up въпроси. `restore_session()` пресъздава chat контекст от MongoDB (изображение + предишен анализ).
+`gemini_client._sessions` — LRU OrderedDict (max 20) с Gemini `Chat` обекти за follow-up въпроси. `restore_session()` пресъздава chat контекст от Firestore (изображение + предишен анализ).
 
 ## PDF генерация
 
@@ -123,6 +131,29 @@ Gemini понякога връща markdown около JSON — `gemini_client.p
 - Fallback: `DejaVuSans` от fpdf2 пакета
 
 Изображението се записва временно в `tempfile` (fpdf2 изисква path), после се изтрива.
+
+## Инфраструктура (Terraform)
+
+`terraform/` управлява цялата GCP инфраструктура:
+
+| Ресурс | Файл |
+|---|---|
+| GCP APIs (run, firestore, secretmanager, artifactregistry) | `apis.tf` |
+| Artifact Registry Docker repo | `registry.tf` |
+| Service Account + IAM (secretAccessor, datastore.user) | `iam.tf` |
+| Secret Manager — само `GEMINI_API_KEY` | `secrets.tf` |
+| Cloud Run service | `cloudrun.tf` |
+| Firestore `(default)` database + compositor индекс | `firestore.tf` |
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars   # попълни gcp_project_id и gemini_api_key
+terraform init
+terraform apply
+# После: ./deploy-backend.sh && ./deploy-frontend.sh
+```
+
+**Важно:** Cloud Run placeholder ревизията (hello image) понякога дава transient error при `terraform apply`. Решение: `terraform untaint google_cloud_run_v2_service.backend` + `terraform apply -target=google_cloud_run_v2_service_iam_member.public_invoker` + `./deploy-backend.sh`.
 
 ## Tailwind / PostCSS
 
