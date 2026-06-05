@@ -38,12 +38,17 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHis
   const [previewDoc,     setPreviewDoc]     = useState<ArchivedDocument | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [confirmClear,   setConfirmClear]   = useState(false);
-  const [query, setQuery] = useState("");
+  const [query,       setQuery]       = useState("");
+  const [activeQuery, setActiveQuery] = useState("");
 
-  const handleSearch = () => onSearch(query);
+  const handleSearch = () => {
+    setActiveQuery(query);
+    onSearch(query);
+  };
 
   const handleClearSearch = () => {
     setQuery("");
+    setActiveQuery("");
     onSearch("");
   };
 
@@ -141,9 +146,9 @@ export function HistoryPanel({ documents, total, loading, onLoadMore, onClearHis
             <div className="flex justify-center py-12 text-gray-600 text-sm">Зареждане...</div>
           )}
 
-          {isEmpty && query && (
+          {isEmpty && activeQuery && (
             <div className="flex justify-center py-12 text-gray-500 text-sm">
-              Няма резултати за „{query}".
+              Няма резултати за „{activeQuery}".
             </div>
           )}
 
