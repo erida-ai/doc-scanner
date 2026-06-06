@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NoSQL & AI: Новата парадигма в управлението на данни</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" />
+<style>
+  :root {
+    --g:      #00ff88;
+    --dark:   #0a0f1e;
+    --panel:  #111827;
+    --border: #1f2937;
+    --muted:  #6b7280;
+    --text:   #e5e7eb;
+  }
+
+  .reveal-viewport { background: var(--dark); }
+  .reveal {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: var(--text);
+    font-size: 24px;
+  }
+
+  /* headings */
+  .reveal h1, .reveal h2, .reveal h3 {
+    font-family: inherit; text-transform: none;
+    letter-spacing: -0.02em; margin: 0 0 0.4em;
+  }
+  .reveal h1 { color: var(--g); font-size: 2em; line-height: 1.15; }
+  .reveal h2 { color: var(--g); font-size: 1.25em; }
+  .reveal h3 { color: #a3e635; font-size: 0.9em; margin-bottom: 0.2em; }
+
+  /* slide body */
+  .reveal section { text-align: left; padding: 0 !important; }
+  .s { padding: 36px 52px 28px; height: 660px; box-sizing: border-box;
+       display: flex; flex-direction: column; overflow: hidden; }
+
+  /* text + lists */
+  .reveal p { font-size: 0.8em; line-height: 1.6; margin: 0; color: var(--text); }
+  .reveal ul { list-style: none; padding: 0; margin: 0; }
+  .reveal li { font-size: 0.8em; line-height: 1.6; color: var(--text); }
+  .reveal li::before { content: "› "; color: var(--g); font-weight: 700; }
+  .reveal ul ul { margin-left: 1em; }
+  .reveal ul ul li::before { content: "· "; color: var(--muted); }
+
+  /* panel */
+  .p  { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.6em 0.9em; }
+  .pg { border-left: 4px solid var(--g); }
+  .pr { border-left: 4px solid #ef4444; }
+  .py { border-left: 4px solid #f59e0b; }
+  .pb { border-left: 4px solid #60a5fa; }
+  .pp { border-left: 4px solid #8b5cf6; }
+  .pc { border-left: 4px solid #06b6d4; }
+
+  /* 2-col */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
+
+  /* code */
+  .reveal pre {
+    background: #0d1117; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 0.62em; line-height: 1.5; padding: 0.8em 1em;
+    margin: 0; width: 100%; box-shadow: none;
+  }
+  .reveal code { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
+  .reveal pre code { background: transparent; padding: 0; font-size: 1em; }
+  .reveal :not(pre) > code {
+    font-size: 0.82em; color: #86efac;
+    background: rgba(0,255,136,0.08);
+    padding: 0.05em 0.3em; border-radius: 3px;
+  }
+
+  /* tags */
+  .t  { display: inline-block; background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.3); color: var(--g); border-radius: 4px; padding: 0.05em 0.5em; font-size: 0.65em; font-weight: 600; margin: 0.08em; }
+  .tg { background: rgba(107,114,128,0.15); border-color: rgba(107,114,128,0.35); color: #9ca3af; }
+  .ty { background: rgba(251,191,36,0.1); border-color: rgba(251,191,36,0.3); color: #fbbf24; }
+  .tb { background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.3); color: #60a5fa; }
+
+  /* table */
+  .reveal table { width: 100%; border-collapse: collapse; font-size: 0.72em; }
+  .reveal thead th { background: rgba(0,255,136,0.08); color: var(--g); padding: 0.45em 0.7em; border-bottom: 2px solid var(--g); text-align: left; }
+  .reveal tbody td { padding: 0.38em 0.7em; border-bottom: 1px solid var(--border); }
+
+  /* callout */
+  .callout { background: rgba(0,255,136,0.05); border-left: 3px solid var(--g);
+             border-radius: 0 5px 5px 0; padding: 0.4em 0.8em;
+             font-size: 0.75em; color: var(--text); }
+
+  /* helpers */
+  .hl  { color: var(--g); font-weight: 600; }
+  .hly { color: #fbbf24; font-weight: 600; }
+  .hlb { color: #60a5fa; font-weight: 600; }
+  .hlr { color: #f87171; font-weight: 600; }
+  .dim { color: var(--muted); }
+  .mt  { margin-top: 0.5em; }
+  .mt2 { margin-top: 0.85em; }
+
+  /* section break */
+  .sec { display: flex; flex-direction: column; align-items: center;
+         justify-content: center; height: 660px; text-align: center; padding: 0 52px; }
+  .sec-n { font-size: 5.5em; font-weight: 800; color: rgba(0,255,136,0.1); line-height: 1; }
+  .sec-t { font-size: 1.8em; font-weight: 700; color: var(--g); margin-top: 0.1em; }
+  .sec-s { color: var(--muted); font-size: 0.85em; margin-top: 0.3em; }
+
+  /* flow */
+  .flow { display: flex; align-items: center; gap: 0.4em; flex-wrap: wrap; }
+  .fb { background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+        padding: 0.35em 0.65em; text-align: center; min-width: 86px; }
+  .fb .ic { font-size: 1.3em; display: block; line-height: 1.2; }
+  .fb .lb { font-size: 0.72em; display: block; color: var(--text); }
+  .fb .sb { font-size: 0.62em; display: block; color: var(--muted); }
+  .fa { color: var(--g); font-weight: 700; font-size: 1.1em; }
+
+  /* step rows */
+  .nb { display: inline-flex; align-items: center; justify-content: center;
+        width: 1.5em; height: 1.5em; border-radius: 50%;
+        background: rgba(0,255,136,0.12); border: 1px solid var(--g);
+        color: var(--g); font-weight: 700; font-size: 0.7em;
+        margin-right: 0.4em; flex-shrink: 0; }
+  .sr { display: flex; align-items: flex-start; margin-bottom: 0.3em; }
+  .sr p { margin: 0; }
+
+  /* CAP */
+  .cap3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.7em; }
+  .capb { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.65em; text-align: center; }
+  .capl { font-size: 2.6em; font-weight: 800; color: var(--g); line-height: 1; }
+  .capw { font-size: 0.7em; color: #a3e635; margin: 0.1em 0; }
+  .capd { font-size: 0.62em; color: var(--muted); }
+
+  /* progress */
+  .reveal .progress { background: rgba(0,255,136,0.1); }
+  .reveal .progress span { background: var(--g); }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ── 1 · Title ────────────────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; align-items:center; text-align:center;">
+  <div style="margin-bottom:0.6em;">
+    <span class="t">Google Cloud</span>
+    <span class="t tb">NoSQL</span>
+    <span class="t ty">Gemini AI</span>
+  </div>
+  <h1>NoSQL & AI:<br/>Управлението на данни в ерата на мултимодалния AI</h1>
+  <p style="color:var(--muted); font-size:0.72em; margin-top:0.25em;"></p>
+  <p style="color:var(--muted); margin-top:0.7em;">Атанас Попов · CTO, Erida.ai</p>
+</div>
+</section>
+
+<!-- ── 2 · Agenda ─────────────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Програма</h2>
+  <div class="g2" style="flex:1; margin-top:0.4em;">
+    <div class="p pg">
+      <h3><span class="hl">01</span> &nbsp;Облакът като основа на AI</h3>
+      <ul class="mt"><li>Дигиталната трансформация на данните</li><li>Екосистемата на Google Cloud</li>
+    </div>
+    <div class="p pg">
+      <h3><span class="hl">02</span> &nbsp;Въведение в NoSQL</h3>
+      <ul class="mt"><li>Защо SQL се "задъхва" при Big Data</li><li>BASE vs ACID · CAP теорема</li><li>Четирите NoSQL модела</li></ul>
+    </div>
+    <div class="p pg">
+      <h3><span class="hl">03</span> &nbsp;Hands-on lab - Сканиране и класифициране на документи</h3>
+      <ul class="mt"><li>От OCR към мултимодален AI · Gemini Flash-Lite</li><li>GCP технологичен стек на проекта</li><li>Архитектура · Жива демонстрация · Код тур</li><li>Предизвикателства и решения</li></ul>
+    </div>
+    <div class="p pg">
+      <h3><span class="hl">04</span> &nbsp;Бизнес и бъдеще</h3>
+      <ul class="mt"><li>TCO: Serverless vs. собствена инфраструктура</li><li>Векторни бази данни и RAG</li><li>Q&A и проектни насоки</li></ul>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 3 · Section 01 ────────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="sec">
+  <div class="sec-n">01</div>
+  <div class="sec-t">Облакът като основа на AI</div>
+  <div class="sec-s">Дигиталната трансформация и Google Cloud Platform</div>
+</div>
+</section>
+
+<!-- ── 4 · GCP Стълбове — Overview ──────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>Основни стълбове на GCP в дигиталната трансформация</h2>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hl">🏗️ Модернизация на инфраструктурата</span> — on-premise → облак, CapEx → OpEx</li>
+      <li><span class="hlb">📊 Управление на данни & Big Data</span> — BigQuery, анализи в реално време</li>
+      <li><span class="hly">🤖 Изкуствен интелект & ML</span> — Vertex AI, Gemini, автоматизация</li>
+      <li><span class="hlb" style="color:#a78bfa;">⚙️ Модернизация на приложенията</span> — GKE, контейнери, микроуслуги</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 5 · GCP: Модернизация на инфраструктурата ─────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Модернизация на инфраструктурата</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>🏗️ От физически сървъри към облака</h3>
+    <ul class="mt">
+      <li>Преминаване от физически сървъри (on-premise) към гъвкава облачна среда</li>
+      <li>Намаляване на капиталовите разходи (<span class="hly">CapEx</span>) — без еднократни инвестиции в хардуер</li>
+      <li>ИТ разходите се превръщат в оперативни (<span class="hl">OpEx</span>) — плащаш само за реално използваните ресурси</li>
+      <li>Гъвкавост: ресурсите се увеличават или намаляват според нуждата</li>
+      <li>По-малко грижи за поддръжка, обновления и физическа сигурност</li>
+    </ul>
+    <div class="callout mt">
+      Бизнесът се фокусира върху продукта, не върху инфраструктурата
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 6 · GCP: Big Data ─────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Управление на данни & Big Data</h2>
+  <div class="p pb mt2" style="flex:1;">
+    <h3>📊 Данни като конкурентно предимство</h3>
+    <ul class="mt">
+      <li>GCP разполага с едни от най-мощните инструменти за анализ на големи масиви от данни</li>
+      <li><span class="hlb">BigQuery</span> — serverless анализ на петабайти в реално време, без управление на сървъри</li>
+      <li>Решения, базирани на данни — не на интуиция</li>
+      <li>Предсказателна аналитика: идентифициране на тенденции преди да са станали очевидни</li>
+      <li>Интеграция с AI/ML инструменти за автоматично извличане на знание</li>
+    </ul>
+    <div class="callout mt" style="border-color:#60a5fa;">
+      При традиционните системи данните спят в siloed бази. В GCP данните работят.
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 7 · GCP: AI & ML ──────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Изкуствен интелект & Машинно обучение</h2>
+  <div class="p py mt2" style="flex:1;">
+    <h3>🤖 AI за всеки мащаб и нужда</h3>
+    <ul class="mt">
+      <li><span class="hly">Vertex AI</span> — платформа за разработка, тренировка и деплой на персонализирани AI модели</li>
+      <li>Фамилията модели <span class="hly">Gemini</span> — мултимодален AI, обработва текст, изображения, аудио и видео</li>
+      <li>Готови API-та: Vision (разпознаване на изображения), NLP (текст), Translation</li>
+      <li>Автоматизация на повтарящи се задачи, интелигентни чатботове</li>
+      <li>Прогнозен анализ — предвиждане на поведение, търсене, рискове</li>
+    </ul>
+    <div class="callout mt" style="border-color:#f59e0b;">
+      AI вече не е само за Tech гиганти — GCP го прави достъпен за всяка компания
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 8 · GCP: App Modernization ───────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Модернизация на приложенията</h2>
+  <div class="p pp mt2" style="flex:1;">
+    <h3>⚙️ Контейнери, микроуслуги и бърз цикъл</h3>
+    <ul class="mt">
+      <li><span class="hlb" style="color:#a78bfa;">Google Kubernetes Engine (GKE)</span> — управлявана платформа за контейнеризация</li>
+      <li>Микроуслуги — разбиване на монолитното приложение на независими части</li>
+      <li>Всяка услуга се разработва, тества и деплойва независимо</li>
+      <li>Светкавичен цикъл: build → test → release без сваляне на цялата система</li>
+      <li>По-висока надеждност: повреда в 1 услуга не срива цялото приложение</li>
+    </ul>
+    <div class="callout mt" style="border-color:#8b5cf6;">
+      От монолит към микроуслуги: компаниите обновяват функционалност стотици пъти дневно
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 20 · Section 02 ───────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="sec">
+  <div class="sec-n">02</div>
+  <div class="sec-t">Въведение в NoSQL</div>
+  <div class="sec-s">Еволюцията на базите данни · BASE vs ACID · CAP теорема</div>
+</div>
+</section>
+
+<!-- ── 21 · SQL проблеми — Overview ─────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>Защо SQL се "задъхва" при Big Data?</h2>
+  <div class="p py">
+    <ul class="mt">
+      <li><span class="hly">🔒 Schema Rigidity</span> — фиксирана схема, ALTER TABLE при всяка промяна</li>
+      <li><span class="hlr">📈 Вертикално скалиране</span> — само по-голям сървър; има физически предел</li>
+      <li><span class="hlb" style="color:#a78bfa;">⚡ JOIN при голям обем</span> — O(n²) сложност, latency расте нелинейно</li>
+    </ul>
+  </div>
+  <div class="callout">
+    <strong class="hl">SQL не е "лош"</strong> — оптимален е за структурирани данни. Проблемът е извън неговия контекст.
+  </div>
+</div>
+</section>
+
+<!-- ── 22 · Schema Rigidity ──────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Schema Rigidity — Ограничението на фиксираната схема</h2>
+  <div class="p py mt2" style="flex:1;">
+    <h3 style="color:#f59e0b;">🔒 Твърда схема</h3>
+    <ul class="mt">
+      <li>Промяна на колона = <code>ALTER TABLE</code> — рисковано при продукционна база</li>
+      <li>Downtime при миграции на голяма таблица</li>
+      <li>Невъзможно при различна структура на редовете</li>
+    </ul>
+    <p class="mt" style="font-size:0.75em;"><strong style="color:var(--text);">Пример:</strong> фактура ≠ договор ≠ рецепта — напълно различни набори от полета</p>
+    <div class="callout mt" style="border-color:#f59e0b;">
+      При NoSQL всеки документ може да има собствена структура — без ALTER TABLE, без downtime
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 23 · Вертикално скалиране ────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Вертикално скалиране — физическият таван</h2>
+  <div class="p pr mt2" style="flex:1;">
+    <h3 style="color:#ef4444;">📈 Scale Up vs Scale Out</h3>
+    <ul class="mt">
+      <li>SQL = <span class="hlr">Scale Up</span> — само по-голям и по-скъп сървър</li>
+      <li>NoSQL = <span class="hl">Scale Out</span> — добавяш повече евтини машини</li>
+      <li>Физически предел: не можеш да купиш безкрайно голям сървър</li>
+      <li>Единична точка на повреда — ако сървърът падне, всичко спира</li>
+    </ul>
+    <div class="callout mt">
+      Хоризонталното скалиране (Scale Out) позволява разпределение на данните между стотици машини
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 24 · JOIN complexity ──────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>JOIN при голям обем — скритата цена</h2>
+  <div class="p pp mt2" style="flex:1;">
+    <h3 style="color:#8b5cf6;">⚡ Нелинейна сложност</h3>
+    <ul class="mt">
+      <li>O(n²) сложност при joins между таблици</li>
+      <li>Нормализираните данни = множество таблици = множество joins</li>
+      <li>Latency расте нелинейно с обема на данните</li>
+    </ul>
+    <p class="dim mt" style="font-size:0.75em;">При 100M реда: секунди → минути</p>
+    <div class="callout mt" style="border-color:#8b5cf6;">
+      NoSQL решава с денормализация — всичко нужно се пази в един документ, без joins
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 25 · BASE vs ACID — Overview ─────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>Какво е NoSQL? BASE срещу ACID</h2>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hlb">🔷 ACID (SQL)</span> — Atomicity, Consistency, Isolation, Durability · строги гаранции</li>
+      <li><span class="hl">🟢 BASE (NoSQL)</span> — Basically Available, Soft State, Eventual Consistency · гъвкавост</li>
+    </ul>
+  </div>
+  <div class="callout">
+    Изборът не е "кое е по-добро" — а кое отговаря на конкретния use case
+  </div>
+</div>
+</section>
+
+<!-- ── 26 · ACID ─────────────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>ACID — Строги транзакционни гаранции</h2>
+  <div class="p pb mt2" style="flex:1;">
+    <h3 style="color:#60a5fa;">ACID (SQL)</h3>
+    <ul class="mt">
+      <li><strong class="hlb">A</strong>tomicity — всичко или нищо; транзакцията не може да бъде наполовина</li>
+      <li><strong class="hlb">C</strong>onsistency — данните винаги са в валидно състояние</li>
+      <li><strong class="hlb">I</strong>solation — паралелните транзакции не се "виждат" взаимно</li>
+      <li><strong class="hlb">D</strong>urability — веднъж записано = трайно запазено дори при срив</li>
+    </ul>
+    <div class="callout mt" style="border-color:#60a5fa;">
+      <strong>Подходящо за:</strong> банкови транзакции, счетоводство, резервации на места — където грешка е неприемлива
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 27 · BASE ─────────────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>BASE — Гъвкавост и наличност</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>BASE (NoSQL)</h3>
+    <ul class="mt">
+      <li><strong class="hl">B</strong>asically Available — системата работи и отговаря дори при частични сривове</li>
+      <li><strong class="hl">S</strong>oft state — данните могат да се променят с времето (без потребителска намеса)</li>
+      <li><strong class="hl">E</strong>ventually Consistent — всички nodes ще се синхронизират в крайна сметка</li>
+    </ul>
+    <div class="callout mt">
+      <strong>Подходящо за:</strong> социални мрежи, документни архиви, каталози — където лека непоследователност е приемлива
+    </div>
+  </div>
+  <div class="p mt2" style="background:#0d1117;">
+    <p style="font-size:0.75em;">
+      <strong>Аналогия:</strong>
+      ACID = счетоводна книга — всеки запис е точен в момента на записване.
+      BASE = Google Docs collaboration — виждате промените с малко закъснение, но системата не спира.
+    </p>
+  </div>
+</div>
+</section>
+
+<!-- ── 28 · CAP — Overview ───────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>CAP Теоремата</h2>
+  <p class="dim" style="font-size:0.75em;">Всяка разпределена система може да гарантира само <strong class="hl">две от трите</strong> свойства едновременно</p>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hl">C — Consistency</span> — всички nodes виждат едни и същи данни по едно и също време</li>
+      <li><span class="hl">A — Availability</span> — всяка заявка получава отговор (може да не е последния запис)</li>
+      <li><span class="hl">P — Partition Tolerance</span> — системата работи дори при прекъсната мрежова връзка</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 29 · CAP Визуализация ─────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>CAP Теоремата — трите свойства</h2>
+  <div class="cap3 mt2">
+    <div class="capb"><div class="capl">C</div><div class="capw">Consistency</div><div class="capd">Всички nodes виждат едни и същи данни по едно и също време</div></div>
+    <div class="capb"><div class="capl">A</div><div class="capw">Availability</div><div class="capd">Всяка заявка получава отговор (може да не е последния запис)</div></div>
+    <div class="capb"><div class="capl">P</div><div class="capw">Partition Tolerance</div><div class="capd">Системата работи дори при прекъсната мрежова връзка между nodes</div></div>
+  </div>
+  <div class="callout mt2">
+    В реална разпределена система <strong class="hl">P е задължително</strong> — мрежови прекъсвания се случват. Затова изборът е между C и A.
+  </div>
+</div>
+</section>
+
+<!-- ── 30 · CAP Системи ──────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>CAP — Кои системи избират какво?</h2>
+  <table class="mt2">
+    <thead><tr><th>Тип</th><th>Гарантира</th><th>Жертва</th><th>Примери</th></tr></thead>
+    <tbody>
+      <tr><td>CP системи</td><td>C + P</td><td>Availability</td><td>MongoDB, HBase, <strong>Firestore</strong></td></tr>
+      <tr><td>AP системи</td><td>A + P</td><td>Consistency</td><td>Cassandra, CouchDB, DynamoDB</td></tr>
+      <tr><td>CA системи</td><td>C + A</td><td>Partition</td><td>PostgreSQL (single node)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout mt2">
+    <strong>Firestore = CP</strong> — предпочита последователност пред наличност при мрежово прекъсване. Правилен избор за документен архив.
+  </div>
+</div>
+</section>
+
+<!-- ── 31 · 4 NoSQL Модела — Overview (Rule B) ────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>4 NoSQL Модела — кой за какво?</h2>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hl">📄 Document Stores</span> — JSON документи с произволна структура · Firestore, MongoDB</li>
+      <li><span class="hly">🔑 Key-Value Stores</span> — хаш таблица в облака · Redis, DynamoDB</li>
+      <li><span class="hlb" style="color:#a78bfa;">🕸️ Graph Databases</span> — nodes и edges · Neo4j</li>
+      <li><span class="hlb" style="color:#22d3ee;">📊 Wide-Column Stores</span> — time-series и аналитика · Cassandra</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 32 · NoSQL: Document & Key-Value ─────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>NoSQL модели: Document & Key-Value</h2>
+  <div class="g2 mt2" style="flex:1;">
+    <div class="p pg">
+      <h3>📄 Document Stores</h3>
+      <ul class="mt">
+        <li>JSON документи с произволна структура</li>
+        <li>Всеки документ е самостоятелен и пълен</li>
+        <li>Индексиране на произволни полета</li>
+        <li>Идеален за денормализирани данни</li>
+      </ul>
+      <p class="mt"><span class="t">Firestore</span> <span class="t tg">MongoDB</span> <span class="t tg">CouchDB</span></p>
+      <div class="callout mt"><strong>Приложения:</strong> профили, документи, съдържание, нашият архив</div>
+    </div>
+    <div class="p py">
+      <h3>🔑 Key-Value Stores</h3>
+      <ul class="mt">
+        <li>Хаш таблица в облака</li>
+        <li>O(1) четене и запис</li>
+        <li>Без query по стойности</li>
+        <li>Изключително висока throughput</li>
+      </ul>
+      <p class="mt"><span class="t ty">Redis</span> <span class="t tg">DynamoDB</span> <span class="t tg">Memcached</span></p>
+      <div class="callout mt" style="border-color:#f59e0b;"><strong>Приложения:</strong> сесии, кеш, rate limiting, pub/sub</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 33 · NoSQL: Graph & Wide-Column ──────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>NoSQL модели: Graph & Wide-Column</h2>
+  <div class="g2 mt2" style="flex:1;">
+    <div class="p pp">
+      <h3>🕸️ Graph Databases</h3>
+      <ul class="mt">
+        <li>Nodes + Edges — релациите са first-class граждани</li>
+        <li>Traversal queries вместо скъпи JOIN операции</li>
+        <li>Естествено моделиране на мрежи от връзки</li>
+        <li>Поддържа сложни релационни заявки</li>
+      </ul>
+      <p class="mt"><span class="t" style="border-color:#8b5cf6;color:#a78bfa;">Neo4j</span> <span class="t tg">Amazon Neptune</span></p>
+      <div class="callout mt" style="border-color:#8b5cf6;"><strong>Приложения:</strong> социални мрежи, препоръки, fraud detection</div>
+    </div>
+    <div class="p pc">
+      <h3>📊 Wide-Column Stores</h3>
+      <ul class="mt">
+        <li>Редове с произволен брой колони</li>
+        <li>Оптимизирани за четене по колони (аналитика)</li>
+        <li>Компресия на повтарящи се стойности</li>
+        <li>Хоризонтално скалиране до петабайти</li>
+      </ul>
+      <p class="mt"><span class="t" style="border-color:#06b6d4;color:#22d3ee;">Cassandra</span> <span class="t tg">HBase</span> <span class="t tg">BigTable</span></p>
+      <div class="callout mt" style="border-color:#06b6d4;"><strong>Приложения:</strong> IoT сензори, time-series, аналитика</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 34 · SQL vs NoSQL таблица ─────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>SQL срещу NoSQL — кога избираме кое?</h2>
+  <table class="mt2">
+    <thead>
+      <tr><th style="width:18%;">Критерий</th><th style="width:40%;">SQL (Релационни)</th><th style="width:40%;">NoSQL (Документни)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Схема</strong></td><td>Фиксирана — ALTER TABLE за промяна</td><td class="hl">Гъвкава — всеки документ може да е различен</td></tr>
+      <tr><td><strong>Скалиране</strong></td><td>Вертикално (по-голям сървър)</td><td class="hl">Хоризонтално (разпределяне между машини)</td></tr>
+      <tr><td><strong>Транзакции</strong></td><td class="hlb">Пълен ACID</td><td>Атомарни операции; ограничени между документи</td></tr>
+      <tr><td><strong>Заявки</strong></td><td class="hlb">SQL — изключително мощен</td><td>Чрез интерфейс; без сложни обединения</td></tr>
+      <tr><td><strong>Данни</strong></td><td>Нормализирани, свързани таблици</td><td class="hl">Денормализирани — всичко в един документ</td></tr>
+      <tr><td><strong>Подходящо за</strong></td><td>Банки, ERP, CRM, финансови системи</td><td class="hl">Документи, каталози, архиви, приложения в реално време</td></tr>
+    </tbody>
+  </table>
+  <div class="callout mt2">
+    <strong class="hl">Правилото:</strong> изборът не е SQL <em>или</em> NoSQL — повечето production системи използват <strong>и двете</strong>.
+  </div>
+</div>
+</section>
+
+<!-- ── 35 · Section 03 ───────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="sec">
+  <div class="sec-n">03</div>
+  <div class="sec-t">Практически лаб</div>
+  <div class="sec-s">"Виртуален Архив" — от идея до production в GCP</div>
+  <div style="margin-top:0.9em; display:flex; justify-content:center; gap:0.5em; flex-wrap:wrap;">
+    <span class="t">React + Vite</span>
+    <span class="t tb">FastAPI</span>
+    <span class="t">Gemini AI</span>
+    <span class="t tg">Firestore</span>
+    <span class="t ty">Firebase Auth</span>
+    <span class="t tg">Cloud Run</span>
+    <span class="t tb">Terraform</span>
+  </div>
+</div>
+</section>
+
+<!-- ── 13 · OCR vs AI — Overview ────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>От традиционен OCR към Семантичен AI</h2>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hlr">❌ Традиционен OCR</span> — разпознава символи, изисква шаблони, без разбиране на контекст</li>
+      <li><span class="hl">✅ Мултимодален AI (Gemini)</span> — разбира смисъл, произволни типове документи, структуриран JSON</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 14 · Традиционен OCR ──────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Традиционен OCR</h2>
+  <div class="p pr mt2" style="flex:1;">
+    <h3 style="color:#ef4444;">Традиционен OCR — ограничения</h3>
+    <ul class="mt">
+      <li>Разпознава <em>символи</em>, не смисъл</li>
+      <li>Изисква шаблони за всеки тип документ</li>
+      <li>Чувствителен към шум и завъртяне</li>
+      <li>Не разбира контекст</li>
+    </ul>
+    <div class="p mt" style="background:#130000; border-color:#ef4444; font-size:0.68em; font-family:monospace; color:#fca5a5;">
+      "Фактур@ №0О12З4 от 01.О8.2О25<br/>
+      Стойнаст: 1,23З.5О лв."
+    </div>
+    <p class="mt" style="font-size:0.75em;">Резултат: <span class="hly">низ от символи</span> — изисква допълнителна обработка за всеки шаблон</p>
+    <div class="callout mt">
+      Всяка нова форма на документ изисква отделна конфигурация и поддръжка
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 15 · Мултимодален AI ──────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Мултимодален AI (Gemini)</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>Семантично разбиране на документи</h3>
+    <ul class="mt">
+      <li>Разбира <em>значение</em> и контекст</li>
+      <li>Произволни типове документи — без предварителни шаблони</li>
+      <li>Толерантен към шум и лошо качество на изображението</li>
+      <li>Генерира структуриран JSON с извлечена информация</li>
+    </ul>
+    <div class="p mt" style="background:#001a0d; font-size:0.68em; font-family:monospace; color:#86efac;">
+      {"document_type": "Фактура",<br/>
+      &nbsp;"fields": [<br/>
+      &nbsp;&nbsp;{"label": "Номер", "value": "001234"},<br/>
+      &nbsp;&nbsp;{"label": "Сума",  "value": "1233.50 лв."}<br/>
+      &nbsp;]}
+    </div>
+    <p class="mt" style="font-size:0.75em;">Резултат: <span class="hl">семантични метаданни</span> — готови за употреба без допълнителна обработка</p>
+  </div>
+</div>
+</section>
+
+<!-- ── 16 · Gemini Flash-Lite — Overview ────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>Gemini Flash-Lite — защо точно този модел?</h2>
+  <p class="dim" style="font-size:0.75em;">Използваме <code>gemini-3.1-flash-lite</code> — оптималното съотношение цена/качество за документен анализ</p>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hl">⚡ Скорост и контекст</span> — анализ под 3 сек, контекстен прозорец от 1 милион токена</li>
+      <li><span class="hly">💰 Цена и мултимодалност</span> — ~€0.001 на документ, поддържа изображения, PDF, аудио</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 17 · Gemini: Скорост и контекст ──────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Gemini Flash-Lite — Скорост и контекст</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>⚡ Производителност</h3>
+    <ul class="mt">
+      <li>Анализ на документ под <strong>3 секунди</strong></li>
+      <li>Подходящо за приложения в реално време</li>
+      <li><strong>1 милион токена</strong> контекстен прозорец</li>
+      <li>Побира дълги документи и цялата история на разговора</li>
+      <li>Без предварителна обработка на входа — директно изпращане на изображение</li>
+    </ul>
+    <div class="callout mt">
+      За сравнение — съпоставими модели от висок клас имат прозорец от 128K-200K токена
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 18 · Gemini: Цена и мултимодалност ───────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Gemini Flash-Lite — Цена и мултимодалност</h2>
+  <div class="p py mt2" style="flex:1;">
+    <h3>💰 Икономичност и универсалност</h3>
+    <ul class="mt">
+      <li><strong>$0.01</strong> за милион входни токена</li>
+      <li><strong>$0.04</strong> за милион изходни токена</li>
+      <li>около <strong>€0.001</strong> на обработен документ</li>
+      <li>Поддържа изображения, PDF, аудио и видео — един модел за всичко</li>
+      <li>Без предварителна обработка на входа</li>
+    </ul>
+    <div class="callout mt" style="border-color:#f59e0b;">
+      За сравнение — съпоставими модели от висок клас струват до <strong>250 пъти повече</strong> за същата задача
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 19 · Gemini Flash-Lite — код пример ────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Gemini Flash-Lite — код пример</h2>
+  <p class="dim mt" style="font-size:0.72em;">Изображението и инструкцията се изпращат заедно с едно повикване</p>
+  <div class="g2 mt2" style="flex:1;">
+    <div>
+      <pre style="height:100%;"><code class="language-python">from google import genai
+from google.genai import types
+
+# Инициализация (веднъж при старт)
+client = genai.Client(api_key="...")
+
+# Всеки документ = нова chat сесия
+# (пазим контекста за follow-up въпроси)
+chat = client.chats.create(
+    model="gemini-3.1-flash-lite"
+)
+
+# Мултимодален call: изображение + prompt
+response = chat.send_message(
+    message=[
+        types.Part.from_bytes(
+            data=image_bytes,
+            mime_type="image/jpeg",
+        ),
+        "Анализирай и върни САМО JSON...",
+    ]
+)
+
+result = response.text  # → JSON string</code></pre>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:0.7em;">
+      <div class="p pg">
+        <h3>Сесията носи контекста</h3>
+        <p class="dim mt" style="font-size:0.75em;">
+          Чат сесията пази историята на разговора. Следващ въпрос се отнася към
+          вече анализирания документ — без да го изпращаме отново.
+        </p>
+      </div>
+      <div class="p pg">
+        <h3>Два режима на работа</h3>
+        <p class="dim mt" style="font-size:0.75em;">
+          Единичен анализ за бърз еднократен отговор; разговорен режим — когато
+          е нужна памет за серия от въпроси по същия документ.
+        </p>
+      </div>
+      <div class="callout">
+        Използваме официалния Google AI SDK за директен достъп до Gemini
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 36 · Системна архитектура ─────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Системна архитектура</h2>
+  <div style="margin-top:0.5em; display:flex; flex-direction:column; gap:0.5em; flex:1;">
+    <div>
+      <p style="font-size:0.62em; color:var(--muted); margin-bottom:0.25em;">ПОТРЕБИТЕЛСКИ СЛОЙ</p>
+      <div class="flow">
+        <div class="fb" style="border-color:var(--g);"><span class="ic">🌐</span><span class="lb">React SPA</span><span class="sb">Firebase Hosting</span></div>
+        <span class="fa">→</span>
+        <div class="fb" style="border-color:#f59e0b;"><span class="ic">🔐</span><span class="lb">Firebase Auth</span><span class="sb">Google Sign-In</span></div>
+        <span class="fa">→</span>
+        <div class="fb"><span class="ic">📤</span><span class="lb">Upload</span><span class="sb">image / PDF</span></div>
+      </div>
+    </div>
+    <div>
+      <p style="font-size:0.62em; color:var(--muted); margin-bottom:0.25em;">BACKEND СЛОЙ (Cloud Run)</p>
+      <div class="flow">
+        <div class="fb" style="border-color:#60a5fa;"><span class="ic">⚡</span><span class="lb">FastAPI</span><span class="sb">Python · async</span></div>
+        <span class="fa">→</span>
+        <div class="fb" style="border-color:var(--g);"><span class="ic">🤖</span><span class="lb">Gemini API</span><span class="sb">Flash-Lite</span></div>
+        <span class="fa">→</span>
+        <div class="fb" style="border-color:#8b5cf6;"><span class="ic">📊</span><span class="lb">Pydantic</span><span class="sb">JSON → модел</span></div>
+        <span class="fa">→</span>
+        <div class="fb" style="border-color:#f59e0b;"><span class="ic">🗄️</span><span class="lb">Firestore</span><span class="sb">NoSQL</span></div>
+      </div>
+    </div>
+    <div>
+      <p style="font-size:0.62em; color:var(--muted); margin-bottom:0.25em;">ИЗХОДЕН СЛОЙ</p>
+      <div class="flow">
+        <div class="fb" style="border-color:var(--g);"><span class="ic">📋</span><span class="lb">Анализ</span><span class="sb">fields</span></div>
+        <span class="fa">→</span>
+        <div class="fb"><span class="ic">💬</span><span class="lb">Чат</span><span class="sb">разговор</span></div>
+        <span class="fa">→</span>
+        <div class="fb"><span class="ic">📄</span><span class="lb">PDF</span><span class="sb">fpdf2</span></div>
+        <span class="fa">→</span>
+        <div class="fb"><span class="ic">📚</span><span class="lb">История</span><span class="sb">търсене</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 9 · GCP Екосистема — Overview (Rule B) ────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>GCP Екосистема — Технологиите в нашия проект</h2>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hl">☁️ Serverless слой</span> — Cloud Run (backend) + Firebase Hosting (frontend)</li>
+      <li><span class="hlb">🗄️ Data & AI слой</span> — Firestore (база данни) + Gemini API (AI модел)</li>
+      <li><span class="hlb" style="color:#a78bfa;">🔐 Security & IaC</span> — Firebase Auth (вход) + Terraform (инфраструктура)</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 10 · GCP: Serverless ──────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>GCP: Serverless слой</h2>
+  <p class="dim mt" style="font-size:0.72em;">Нулева поддръжка на сървъри — пишеш код, не управляваш инфраструктура</p>
+  <div class="g2 mt2" style="flex:1;">
+    <div class="p pg">
+      <h3>☁️ Cloud Run</h3>
+      <ul class="mt">
+        <li>Контейнери, управлявани от Google</li>
+        <li>Автоскалиране от 0 до N инстанции</li>
+        <li>Pay-per-request — при 0 заявки плащаш €0</li>
+        <li>Перфектен за API backends</li>
+      </ul>
+      <div class="callout mt">
+        Нашият <strong>FastAPI backend</strong> работи на Cloud Run
+      </div>
+    </div>
+    <div class="p pg">
+      <h3>🔥 Firebase Hosting</h3>
+      <ul class="mt">
+        <li>Глобален CDN — файловете се сервират от edge node до потребителя</li>
+        <li>Автоматичен SSL сертификат</li>
+        <li>SPA routing с единен <code>index.html</code></li>
+        <li>Rewrite правила: <code>/api/**</code> → Cloud Run</li>
+      </ul>
+      <div class="callout mt">
+        Нашият <strong>React SPA</strong> е деплойнат тук
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 11 · GCP: Data & AI ───────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>GCP: Data & AI слой</h2>
+  <div class="g2 mt2" style="flex:1;">
+    <div class="p pg">
+      <h3>🗄️ Cloud Firestore</h3>
+      <ul class="mt">
+        <li>Напълно управлявана NoSQL документна база</li>
+        <li>Удостоверяване чрез сервизен акаунт — без пароли</li>
+        <li>Автоскалиране · безплатно ниво за старт</li>
+        <li>Естествена интеграция с останалите услуги на платформата</li>
+        <li>Без такси за изходящ трафик в рамките на облака</li>
+      </ul>
+      <div class="callout mt">
+        Нашата <strong>NoSQL база</strong> е деплойната тук
+      </div>
+    </div>
+    <div class="p pg">
+      <h3>🤖 Gemini API</h3>
+      <ul class="mt">
+        <li>Мултимодален езиков модел — обработва изображение и текст наведнъж</li>
+        <li>Модел: <code>gemini-3.1-flash-lite</code></li>
+        <li>Стабилни сесии за продължаващ разговор по документа</li>
+        <li>Изключително ниска цена за обработка</li>
+      </ul>
+      <div class="callout mt">
+        <strong>Gemini AI моделът</strong>, който използваме в приложението, е достъпен чрез този API
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 12 · GCP: Security & IaC ─────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>GCP: Сигурност & Infrastructure as Code</h2>
+  <div class="g2 mt2" style="flex:1;">
+    <div class="p pg">
+      <h3>🔐 Firebase Authentication</h3>
+      <ul class="mt">
+        <li>Google Sign-In — без пароли за потребителите</li>
+        <li>Достъп само за домейните <code>@erida.ai</code> и <code>@uni-sofia.eu</code></li>
+        <li>Всяка заявка към backend-а се удостоверява</li>
+        <li>API ключовете се пазят в Secret Manager, не в кода</li>
+      </ul>
+      <div class="callout mt">
+        Без валиден акаунт от разрешен домейн потребителят вижда само екрана за вход
+      </div>
+    </div>
+    <div class="p pg">
+      <h3>🏗️ Terraform</h3>
+      <ul class="mt">
+        <li>Цялата облачна инфраструктура е описана като код</li>
+        <li>Cloud Run · Firestore · Artifact Registry · IAM · Secret Manager</li>
+        <li>Една команда пресъздава цялата среда от нулата</li>
+        <li>Версионирана и проследима наравно с приложението</li>
+      </ul>
+      <div class="callout mt">
+        Infrastructure as Code — инфраструктурата се управлява, версионира и ревюира като всеки друг код
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 37 · Динамичен анализ — prompt ────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Динамичен анализ — дизайн на заявката</h2>
+  <p class="dim mt" style="font-size:0.72em;">Моделът сам определя типа на документа — без предварително зададени категории</p>
+  <div class="g2 mt2" style="flex:1;">
+    <pre><code class="language-python">BASE_PROMPT = """
+Анализирай изображението. Върни
+САМО валиден JSON без markdown блокове.
+
+{
+  "document_type": "тип на езика
+                    на документа",
+  "summary": "1-2 изречения",
+  "fields": [
+    {"label": "Поле", "value": "Стойност"}
+  ],
+  "quick_questions": [
+    "Въпрос 1?",
+    "Въпрос 2?",
+    "Въпрос 3?",
+    "Въпрос 4?"
+  ]
+}
+"""</code></pre>
+    <div style="display:flex; flex-direction:column; gap:0.65em;">
+      <div class="p pg">
+        <h3>Правила за <code>fields</code></h3>
+        <ul class="mt">
+          <li>4–8 полета специфични за типа</li>
+          <li>Фактура → Издател, Номер, ДДС, Сума</li>
+          <li>Рецепта → Продукти, Порции, Калории</li>
+          <li>Пропускай полета с липсваща стойност</li>
+        </ul>
+      </div>
+      <div class="p pg">
+        <h3>Правила за <code>summary</code></h3>
+        <ul class="mt">
+          <li>Задължително, 1-2 изречения</li>
+          <li>Не започвай с "Това е"</li>
+          <li>Директно посочи тип и съдържание</li>
+          <li>На езика на документа</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 38 · Динамичен анализ — JSON примери ──────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Динамичен анализ — примерни отговори</h2>
+  <p class="dim mt" style="font-size:0.72em;">Един и същ код обработва произволен тип документ</p>
+  <div class="g2 mt2" style="flex:1;">
+    <div>
+      <p style="font-size:0.65em; color:var(--muted); margin-bottom:0.3em;">ФАКТУРА</p>
+      <pre><code class="language-json">{
+  "document_type": "Фактура",
+  "summary": "Фактура от Ел ОЛТ ООД
+    за консултантски услуги на стойност
+    1 473.60 лв. с включен ДДС.",
+  "fields": [
+    {"label": "Издател",     "value": "Ел ОЛТ ООД"},
+    {"label": "Фактурен №",  "value": "0001234"},
+    {"label": "Дата",        "value": "01.08.2025"},
+    {"label": "Без ДДС",     "value": "1 228.00 лв."},
+    {"label": "ДДС 20%",     "value": "245.60 лв."},
+    {"label": "Общо",        "value": "1 473.60 лв."}
+  ]
+}</code></pre>
+    </div>
+    <div>
+      <p style="font-size:0.65em; color:var(--muted); margin-bottom:0.3em;">ГОТВАРСКА РЕЦЕПТА</p>
+      <pre><code class="language-json">{
+  "document_type": "Готварска рецепта",
+  "summary": "Рецепта за шоколадова торта
+    с 4 порции и 45 минути за приготвяне.",
+  "fields": [
+    {"label": "Продукти",  "value": "250г брашно..."},
+    {"label": "Порции",    "value": "4"},
+    {"label": "Приготвяне","value": "45 минути"},
+    {"label": "Калории",   "value": "320 kcal/порция"}
+  ]
+}</code></pre>
+      <div class="callout mt">
+        <code>DocumentAnalysis</code> — без enum за типове.
+        <code>extra="ignore"</code> за обратна съвместимост.
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 39 · Firestore — документен модел ─────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Firestore — документният модел</h2>
+  <div class="g2 mt2" style="flex:1;">
+    <div>
+      <p style="font-size:0.65em; color:var(--muted); margin-bottom:0.3em;">ДОКУМЕНТ В КОЛЕКЦИЯ "documents"</p>
+      <pre><code class="language-json">{
+  "user_id":     "abc@erida.ai",
+  "analyzed_at": "2025-08-01T10:23:41Z",
+  "scan_number": 42,
+  "analysis": {
+    "document_type": "Фактура",
+    "summary": "...",
+    "fields": [...],
+    "quick_questions": [...]
+  },
+  "image_b64": "..."
+}</code></pre>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:0.65em;">
+      <div class="p pg">
+        <h3>Атомарен брояч с транзакция</h3>
+        <pre style="margin-top:0.3em;"><code class="language-python">@async_transactional
+async def _txn(transaction, ref):
+    doc = await ref.get(transaction=transaction)
+    new_val = (doc.get("value") or 0) + 1
+    transaction.set(ref, {"value": new_val})
+    return new_val</code></pre>
+      </div>
+      <div class="p pg">
+        <h3>Композитен индекс</h3>
+        <p class="dim mt" style="font-size:0.72em;">
+          <code>(user_id ASC, analyzed_at DESC)</code><br/>
+          Осигурява бързо извличане на историята на потребителя, подредена по дата.
+          Дефиниран декларативно чрез Terraform.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 40 · Код: JSON strip + retry ──────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Код: Надеждно извличане на JSON</h2>
+  <p class="dim mt" style="font-size:0.72em;">Понякога моделът връща JSON, обвит в markdown — кодът го изчиства и при нужда повтаря заявката</p>
+  <div class="g2 mt2" style="flex:1;">
+    <pre><code class="language-python">def _parse_response(text: str) -> DocumentAnalysis:
+    text = text.strip()
+    # Gemini може да върне ```json ... ```
+    if text.startswith("```"):
+        text = text.split("```")[1]
+        if text.startswith("json"):
+            text = text[4:]
+        text = text.strip()
+    data = json.loads(text)
+    return DocumentAnalysis(**data)
+
+
+def analyze_document(image_bytes, session_id):
+    chat = _client.chats.create(model=MODEL)
+    _store(session_id, chat)
+
+    response = chat.send_message(
+        message=[image_part, BASE_PROMPT]
+    )
+    try:
+        return _parse_response(response.text)
+    except json.JSONDecodeError:
+        # Retry с explicit инструкция
+        r2 = chat.send_message(
+            "Върни САМО чист JSON без markdown."
+        )
+        return _parse_response(r2.text)</code></pre>
+    <div style="display:flex; flex-direction:column; gap:0.65em;">
+      <div class="p py">
+        <h3>Проблемът</h3>
+        <div class="p mt" style="background:#0d1117; font-size:0.68em; font-family:monospace;">
+          <span style="color:#ef4444;">```json</span><br/>
+          {"document_type": "Фактура", ...}<br/>
+          <span style="color:#ef4444;">```</span>
+        </div>
+        <p class="dim mt" style="font-size:0.72em;">Езиковите модели са склонни да форматират кода — понякога дори след изрична инструкция да не го правят.</p>
+      </div>
+      <div class="p pg">
+        <h3>Решението</h3>
+        <ul class="mt">
+          <li>Премахваме обгръщащите markdown блокове при разчитане</li>
+          <li>Ако разчитането се провали — повтаряме заявката в същата сесия</li>
+          <li>Моделът използва контекста и връща чист резултат</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 41 · Код: LRU кеш ──────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Код: Кеширане на активните сесии</h2>
+  <p class="dim mt" style="font-size:0.72em;">Активните сесии се пазят в паметта, за да отговарят на следващи въпроси без повторен анализ</p>
+  <div class="g2 mt2" style="flex:1;">
+    <pre><code class="language-python">from collections import OrderedDict
+
+# LRU кеш — max 20 активни сесии
+_sessions: OrderedDict = OrderedDict()
+MAX_SESSIONS = 20
+
+def _store(session_id: str, chat) -> None:
+    if len(_sessions) >= MAX_SESSIONS:
+        _sessions.popitem(last=False)  # изхвърли най-стария
+    _sessions[session_id] = chat
+
+def ask_followup(session_id: str, question: str) -> str:
+    chat = _sessions.get(session_id)
+    if not chat:
+        raise ValueError(
+            "Сесията е изтекла — "
+            "заредете документа от История."
+        )
+    _sessions.move_to_end(session_id)  # маркирай като скорошно използван
+    return chat.send_message(question).text
+
+def restore_session(session_id, image_bytes, summary):
+    """Пресъздава контекст от Firestore за стар документ."""
+    chat = _client.chats.create(model=MODEL)
+    _store(session_id, chat)
+    chat.send_message([image_part, f"Предишен анализ:\n{summary}"])</code></pre>
+    <div style="display:flex; flex-direction:column; gap:0.65em;">
+      <div class="p pg">
+        <h3>Стратегия „най-рядко използвани"</h3>
+        <p class="dim mt" style="font-size:0.75em;">
+          При достигане на лимита се освобождава най-отдавна използваната сесия.
+          Така паметта остава ограничена, а активните разговори — налични.
+        </p>
+      </div>
+      <div class="p pg">
+        <h3>Възстановяване на контекста</h3>
+        <p class="dim mt" style="font-size:0.75em;">
+          При повторно отваряне на по-стар документ изображението и резюмето
+          се зареждат от базата и контекстът на разговора се пресъздава.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 42 · Демо — Overview ───────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>Жива демонстрация — Модул "Архив"</h2>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hl">📤 Качване → анализ</span> — сканиране на документ, извлечени полета на живо</li>
+      <li><span class="hl">💬 Follow-up чат</span> — въпроси по документа в контекст</li>
+      <li><span class="hl">📄 PDF export</span> — генерация и изтегляне</li>
+      <li><span class="hl">📚 История</span> — търсене по ключова дума в архива</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 43 · Демо — Стъпки ─────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Жива демонстрация — Стъпки</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>Стъпки на живо</h3>
+    <div class="mt">
+      <div class="sr"><span class="nb">1</span><p>Сканиране на документ</p></div>
+      <div class="sr"><span class="nb">2</span><p>Моделът анализира и в реално време виждаме типа и извлечените полета</p></div>
+      <div class="sr"><span class="nb">3</span><p>Четири автоматично генерирани въпроса, специфични за документа</p></div>
+      <div class="sr"><span class="nb">4</span><p>Задаваме допълнителен въпрос в чата — отговорът идва в контекста на документа</p></div>
+      <div class="sr"><span class="nb">5</span><p>Генерираме PDF и го изтегляме</p></div>
+      <div class="sr"><span class="nb">6</span><p>Документът се появява в архива — търсим по ключова дума</p></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 44 · Демо — PDF & История ─────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Жива демонстрация — Експорт & История</h2>
+  <div style="display:flex; flex-direction:column; gap:0.8em; flex:1; margin-top:1em;">
+    <div class="p pg" style="flex:1;">
+      <h3>Експорт в PDF</h3>
+      <ul class="mt">
+        <li>Изгражда документа от извлечените полета</li>
+        <li>Без предварително зададени типове — работи за всеки документ</li>
+        <li>Включва пореден номер и дата на сканиране</li>
+      </ul>
+    </div>
+    <div class="p pg" style="flex:1;">
+      <h3>История с търсене</h3>
+      <p class="dim mt" style="font-size:0.75em;">
+        Търсенето обхваща типа на документа, резюмето и стойностите на полетата —
+        намира релевантните записи независимо къде се среща думата.
+      </p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 45 · Код тур — Overview ───────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>Код тур на живо</h2>
+  <p class="dim" style="font-size:0.75em;">Ключовите файлове на проекта — разглеждаме кода след демонстрацията</p>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hl">🔧 Backend</span> — gemini_client.py · database.py · pdf_generator.py · main.py</li>
+      <li><span class="hlb">💻 Frontend</span> — useSession.ts · useHistory.ts · HistoryPanel.tsx · AuthGuard.tsx</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 46 · Код тур — Backend ─────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Код тур — Backend</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>🔧 Backend файлове</h3>
+    <ul class="mt">
+      <li><code>backend/gemini_client.py</code><br/><span class="dim" style="font-size:0.8em;">връзка с модела, разчитане на отговора, кеш и възстановяване на сесии</span></li>
+      <li style="margin-top:0.6em;"><code>backend/database.py</code><br/><span class="dim" style="font-size:0.8em;">достъп до базата, атомарен брояч, търсене в историята</span></li>
+      <li style="margin-top:0.6em;"><code>backend/pdf_generator.py</code><br/><span class="dim" style="font-size:0.8em;">изграждане на PDF от извлечените полета</span></li>
+      <li style="margin-top:0.6em;"><code>backend/main.py</code><br/><span class="dim" style="font-size:0.8em;">API маршрути и удостоверяване на заявките</span></li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 47 · Код тур — Frontend ───────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Код тур — Frontend</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>💻 Frontend файлове</h3>
+    <ul class="mt">
+      <li><code>src/hooks/useSession.ts</code><br/><span class="dim" style="font-size:0.8em;">състоянието на сесията — качване, анализ, чат, PDF</span></li>
+      <li style="margin-top:0.6em;"><code>src/hooks/useHistory.ts</code><br/><span class="dim" style="font-size:0.8em;">зареждане, изтриване и изчистване на историята</span></li>
+      <li style="margin-top:0.6em;"><code>src/components/HistoryPanel.tsx</code><br/><span class="dim" style="font-size:0.8em;">списък на архива с търсене</span></li>
+      <li style="margin-top:0.6em;"><code>src/components/AuthGuard.tsx</code><br/><span class="dim" style="font-size:0.8em;">контрол на достъпа по домейн</span></li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 48 · Предизвикателства — Overview (Rule B) ────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>Предизвикателства & Решения</h2>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hly">⚠️ Непостоянен формат на отговора</span> — markdown обвивки около JSON</li>
+      <li><span class="hlb" style="color:#a78bfa;">🔐 Многослойна сигурност</span> — Auth + Secret Manager + минимални права</li>
+      <li><span class="hlb" style="color:#22d3ee;">🔄 Миграция MongoDB → Firestore</span> — нова архитектура на базата</li>
+      <li><span class="hly">🐳 Docker amd64</span> — съвместимост на Apple Silicon с Cloud Run</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 49 · Предизвикателства: Markdown + Security ─────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Предизвикателства: Формат на отговора & Сигурност</h2>
+  <div class="g2 mt2" style="flex:1;">
+    <div class="p py">
+      <h3 style="color:#f59e0b;">⚠️ Непостоянен формат на отговора</h3>
+      <p class="dim mt" style="font-size:0.75em;">Понякога моделът обвива JSON в markdown блокове, въпреки изричната инструкция</p>
+      <div class="p mt" style="background:#0d1117; font-size:0.68em; font-family:monospace;">
+        <span style="color:#ef4444;">```json</span><br/>
+        {"document_type": "Фактура", ...}<br/>
+        <span style="color:#ef4444;">```</span>
+      </div>
+      <p class="mt" style="font-size:0.75em;"><strong class="hl">Решение:</strong> изчистване на обвивката и повторна заявка в същата сесия при нужда</p>
+      <p class="dim mt" style="font-size:0.72em;">Инструкцията в заявката намалява, но не елиминира напълно поведението — затова е нужна защита в кода.</p>
+    </div>
+    <div class="p pp">
+      <h3 style="color:#8b5cf6;">🔐 Многослойна сигурност</h3>
+      <ul class="mt">
+        <li>Достъп само от разрешените домейни</li>
+        <li>Удостоверяване на всяка заявка към backend-а</li>
+        <li>API ключове, съхранявани в Secret Manager</li>
+        <li>Сервизен акаунт с минимално необходими права</li>
+        <li>Контролиран списък на разрешените източници</li>
+      </ul>
+      <div class="callout mt" style="border-color:#8b5cf6;">
+        Принцип на минималната привилегия — всеки компонент получава само правата, които са му нужни
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 50 · Предизвикателства: DB + Docker ────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Предизвикателства: База данни & Съвместимост</h2>
+  <div class="g2 mt2" style="flex:1;">
+    <div class="p pc">
+      <h3 style="color:#06b6d4;">🔄 Защо преминахме от MongoDB към Firestore?</h3>
+      <ul class="mt">
+        <li>Естествена интеграция в облака — удостоверяване без пароли</li>
+        <li>Без допълнителни такси за трафик в рамките на платформата</li>
+        <li>Индексите и конфигурацията се управляват чрез Terraform</li>
+        <li>Без зависимости извън Google Cloud</li>
+      </ul>
+      <div class="callout mt" style="border-color:#06b6d4;">
+        <strong>Компромис:</strong> Firestore не поддържа търсене по шаблон — то се извършва в приложния слой. Приемливо при текущите обеми.
+      </div>
+    </div>
+    <div class="p py">
+      <h3 style="color:#f59e0b;">🐳 Съвместимост на контейнерите</h3>
+      <p class="dim mt" style="font-size:0.75em;">Cloud Run изисква процесорна архитектура <code>amd64</code>. Машините с Apple Silicon изграждат <code>arm64</code> по подразбиране — нужно е изрично указване.</p>
+      <pre class="mt"><code class="language-bash"># По подразбиране — несъвместимо с Cloud Run
+docker build -t app .
+
+# С изрично указана архитектура
+docker buildx build \
+  --platform linux/amd64 \
+  -t .../virtual-archive/app \
+  --push .</code></pre>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 51 · Section 04 ───────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="sec">
+  <div class="sec-n">04</div>
+  <div class="sec-t">Бизнес архитектура и Бъдеще</div>
+  <div class="sec-s">TCO · Векторни бази данни · RAG системи</div>
+</div>
+</section>
+
+<!-- ── 52 · TCO — Overview ───────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>TCO Анализ — 10 000 документа / месец</h2>
+  <p class="dim" style="font-size:0.75em;">Традиционна OCR инфраструктура срещу Serverless Cloud AI</p>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hlr">❌ Традиционен OCR стек</span> — ~€16 200/год. (лиценз + хостинг + DevOps)</li>
+      <li><span class="hl">✅ Serverless стек (нашият)</span> — ~€75/год. при 10 000 документа/месец</li>
+    </ul>
+  </div>
+  <div class="callout" style="max-width:700px; align-self:flex-start;">
+    <strong class="hl">215× по-евтино.</strong> При 0 документа плащате <strong class="hl">€0</strong>. При 1M документа — скалирате без промяна в кода.
+  </div>
+</div>
+</section>
+
+<!-- ── 53 · TCO — Традиционен стек ──────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>TCO — Традиционен OCR стек</h2>
+  <div class="p pr mt2" style="flex:1;">
+    <h3 style="color:#ef4444;">Традиционен стек — разходи</h3>
+    <table style="margin-top:0.8em;">
+      <tbody>
+        <tr><td>OCR сървър (лиценз)</td><td style="text-align:right;color:#fca5a5;">~€5 000/год.</td></tr>
+        <tr><td>VPS / VM хостинг</td><td style="text-align:right;color:#fca5a5;">~€1 200/год.</td></tr>
+        <tr><td>DevOps поддръжка</td><td style="text-align:right;color:#fca5a5;">~€8 000/год.</td></tr>
+        <tr><td>Обновления / patches</td><td style="text-align:right;color:#fca5a5;">~€2 000/год.</td></tr>
+        <tr style="border-top:1px solid #ef4444;"><td><strong>Общо</strong></td><td style="text-align:right;color:#ef4444;"><strong>~€16 200/год.</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="callout mt" style="border-color:#ef4444;">
+      Фиксирани разходи независимо от обема — платен дори при 0 документа
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 54 · TCO — Serverless стек ───────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>TCO — Serverless стек</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>Serverless (нашият стек) — разходи</h3>
+    <table style="margin-top:0.8em;">
+      <tbody>
+        <tr><td>Gemini Flash-Lite (10 000 документа)</td><td style="text-align:right;color:#86efac;">~€1.20/мес.</td></tr>
+        <tr><td>Cloud Run (от покой до натоварване)</td><td style="text-align:right;color:#86efac;">~€0–5/мес.</td></tr>
+        <tr><td>Firestore — четения</td><td style="text-align:right;color:#86efac;">~€0.006/мес.</td></tr>
+        <tr><td>Firebase Hosting + удостоверяване</td><td style="text-align:right;color:#86efac;">€0 (безплатно ниво)</td></tr>
+        <tr style="border-top:1px solid var(--g);"><td><strong>Общо</strong></td><td style="text-align:right;color:var(--g);"><strong>~€75/год.</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="callout mt">
+      <strong class="hl">215× по-евтино.</strong>
+      При 0 документа плащате <strong class="hl">€0</strong>.
+      При 1M документа — скалирате без промяна в кода.
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 55 · Вектори & RAG — Overview ────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s" style="justify-content:center; gap:1em;">
+  <h2>Векторни бази данни и RAG</h2>
+  <div class="p pg">
+    <ul class="mt">
+      <li><span class="hl">🧮 Какво е embedding?</span> — числов вектор, семантично търсене без точно съвпадение</li>
+      <li><span class="hl">📦 Вграден vector search</span> — Firestore (2024), MongoDB Atlas, pgvector</li>
+      <li><span class="hl">🔍 RAG</span> — Retrieval-Augmented Generation, LLM отговаря от твоите данни</li>
+      <li><span class="hl">🚀 Следваща стъпка за Архива</span> — "намери всички договори с X" без SQL</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ── 56 · Какво е Embedding ────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Векторни бази — Какво е Embedding?</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>🧮 Смисълът като числа</h3>
+    <p class="dim mt" style="font-size:0.75em;">
+      Числов вектор от стотици измерения, представящ <em>смисъла</em> на текста.
+      Близки по смисъл текстове имат близки вектори в пространството.
+    </p>
+    <div class="p mt" style="background:#001a0d; font-size:0.75em;">
+      Query: "горивни разходи" →<br/>
+      Намира: "бензинова бележка", "Shell фактура"<br/>
+      <span class="hl">без точно съвпадение на думи</span>
+    </div>
+    <div class="callout mt">
+      Традиционното търсене: "намери точно тази дума". Семантичното търсене: "намери тази идея".
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 57 · Vector Search платформи ─────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Вграден Vector Search — платформи</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>📦 Кои бази поддържат vector search?</h3>
+    <ul class="mt">
+      <li><span class="t">Firestore</span> — нативен vector search (2024), вече в нашия стек</li>
+      <li><span class="t tg">MongoDB Atlas</span> — Vector Search като добавена услуга</li>
+      <li><span class="t tb">pgvector</span> — PostgreSQL extension, добавя вектори към SQL</li>
+      <li><span class="t ty">Pinecone</span> — dedicated vector database, оптимизирана само за вектори</li>
+    </ul>
+    <div class="callout mt">
+      Firestore вече поддържа vector search — можем да добавим семантично търсене без нова инфраструктура
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 58 · RAG система ──────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>RAG — Retrieval-Augmented Generation</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>🔍 LLM отговаря от твоите данни</h3>
+    <ol style="padding-left:1.1em; list-style:decimal; margin:0.5em 0 0; font-size:0.85em;">
+      <li style="color:var(--text); margin-bottom:0.4em;">Потребителят задава въпрос</li>
+      <li style="color:var(--text); margin-bottom:0.4em;">Vector DB намира семантично релевантните документи</li>
+      <li style="color:var(--text); margin-bottom:0.4em;">Намерените документи се подават на LLM като контекст</li>
+      <li style="color:var(--text);">LLM генерира отговор, базиран на <em>твоите</em> данни</li>
+    </ol>
+    <div class="callout mt">
+      RAG = "питаш AI, а той търси в твоя архив и отговаря с реални данни — не с обучената си памет"
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 59 · Следваща стъпка за Архива ───────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="s">
+  <h2>Следваща стъпка за Виртуален Архив</h2>
+  <div class="p pg mt2" style="flex:1;">
+    <h3>🚀 Semantic search в архива</h3>
+    <ul class="mt">
+      <li>Embedding при всеки scan — автоматично генериран вектор</li>
+      <li>"Намери всички договори с фирма X" — без SQL, без точни думи</li>
+      <li>"Фактури над 1000 лв. от миналата година"</li>
+      <li>Semantic search — намира по смисъл, не по ключови думи</li>
+    </ul>
+    <div class="callout mt">
+      Firestore вече поддържа native vector search — добавянето изисква само embedding при запис и vector query при търсене
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ── 60 · Q&A ──────────────────────────────────────── -->
+<section data-background-color="#0a0f1e">
+<div class="sec">
+  <div class="sec-n" style="font-size:4em;">Q&A</div>
+  <div class="sec-t">Въпроси и Отговори</div>
+  <div class="sec-s">Кариера в AI & Cloud</div>
+  <div class="g2" style="margin-top:1em; text-align:left; width:100%; max-width:800px;">
+    <div class="p">
+      <h3>📚 Ресурси</h3>
+      <ul class="mt">
+        <li>Google AI Studio — безплатен достъп до Gemini</li>
+        <li>Firebase Console — безплатно ниво за прототипи</li>
+        <li>Terraform — документация за Infrastructure as Code</li>
+        <li>Cloud Run — безсървърни контейнери</li>
+      </ul>
+    </div>
+    <div class="p pg">
+      <h3>💡 Идеи за проекти</h3>
+      <ul class="mt">
+        <li>AI анализ на финансови отчети</li>
+        <li>Автоматична категоризация на разходи</li>
+        <li>Семантично търсене в студентски архив</li>
+        <li>RAG чатбот върху фирмена документация</li>
+      </ul>
+    </div>
+  </div>
+  <div style="margin-top:0.8em;">
+    <span class="t">aistudio.google.com</span>
+    <span class="t tb">firebase.google.com</span>
+    <span class="t tg">cloud.google.com/run</span>
+    <span class="t ty">terraform.io</span>
+  </div>
+  <p style="margin-top:0.8em; color:var(--muted); font-size:0.72em;">Атанас Попов · CTO, Erida.ai</p>
+</div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    controls: true,
+    progress: true,
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    backgroundTransition: 'none',
+    width: 1280,
+    height: 720,
+    margin: 0.04,
+    minScale: 0.2,
+    maxScale: 2.0,
+    plugins: [ RevealHighlight ],
+  });
+</script>
+</body>
+</html>
